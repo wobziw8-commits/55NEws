@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>55NEws • Школьный Портал</title>
+    <link rel="stylesheet" href="style.css?v=4">
+    <link href="https://googleapis.com" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Модальное окно регистрации при первом входе -->
+    <div id="authModal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-logo">55<span>NEws</span></div>
+            <h2>Добро пожаловать! ⚡</h2>
+            <p>Представься, чтобы читать и публиковать школьные новости.</p>
+            <form id="authForm">
+                <div class="input-group">
+                    <label for="firstName">Имя</label>
+                    <input type="text" id="firstName" placeholder="Например: Амантур" required>
+                </div>
+                <div class="input-group">
+                    <label for="lastName">Фамилия (уникальная)</label>
+                    <input type="text" id="lastName" placeholder="Например: Бейшеналиев" required>
+                </div>
+                <div class="input-group">
+                    <label for="userClass">Класс</label>
+                    <input type="text" id="userClass" placeholder="Например: 7D" required>
+                </div>
+                <p id="authError" class="error-msg hidden"></p>
+                <button type="submit" id="authSubmitBtn" class="btn-primary btn-full">Войти на портал</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Основной интерфейс сайта -->
+    <div id="app" class="hidden">
+        <header class="header">
+            <div class="container header-content">
+                <div class="logo" id="homeLogo" title="На главную">55<span>NEws</span></div>
+                <div class="header-right">
+                    <button id="refreshBtn" class="refresh-btn" title="Обновить ленту">🔄</button>
+                    <button id="myProfileBtn" class="user-badge" title="Открыть мой профиль"></button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container main-layout">
+            
+            <!-- РЕЖИМ 1: ОБЩАЯ ЛЕНТА НОВОСТЕЙ -->
+            <div id="feedView">
+                <section class="create-post-card">
+                    <h3>⚡ Поделиться новостью</h3>
+                    <form id="postForm">
+                        <textarea id="postText" rows="3" placeholder="Что нового произошло в 55-й?..." required></textarea>
+                        <div class="post-actions-bar">
+                            <label class="file-upload-btn">
+                                📷 Добавить фото
+                                <input type="file" id="postImage" accept="image/*" hidden>
+                            </label>
+                            <span id="fileName" class="file-name"></span>
+                            <button type="submit" id="publishBtn" class="btn-primary">Опубликовать</button>
+                        </div>
+                        <div id="imagePreviewContainer" class="preview-container hidden">
+                            <img id="imagePreview" src="" alt="Предпросмотр">
+                            <button type="button" id="removeImageBtn" class="remove-img-btn">✕</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="filter-bar">
+                    <button class="filter-btn active" data-filter="all">Все новости</button>
+                    <button class="filter-btn" data-filter="unviewed">
+                        Не просмотренные <span id="unviewedCount" class="badge">0</span>
+                    </button>
+                    <button class="filter-btn" data-filter="viewed">Просмотренные</button>
+                </section>
+
+                <section id="newsFeed" class="news-feed">
+                    <div class="empty-state">Загрузка новостей... ⏳</div>
+                </section>
+            </div>
+
+            <!-- РЕЖИМ 2: ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ (СВОЙ ИЛИ ЧУЖОЙ) -->
+            <div id="profileView" class="hidden">
+                <button id="backToFeedBtn" class="back-btn">← Назад в общую ленту</button>
+
+                <section class="profile-card">
+                    <div class="profile-top">
+                        <div class="profile-avatar" id="profileAvatar">А</div>
+                        <div class="profile-details">
+                            <h2 id="profileName">Имя Фамилия</h2>
+                            <span class="profile-class-badge" id="profileClass">Класс</span>
+                        </div>
+                        <button id="editProfileToggleBtn" class="edit-btn hidden">✏️ Изменить</button>
+                    </div>
+
+                    <div class="profile-stats">
+                        <div class="stat-box">
+                            <span class="stat-value" id="profilePostsCount">0</span>
+                            <span class="stat-label">Постов</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-value" id="profileLikesCount">0</span>
+                            <span class="stat-label">Всего лайков ❤️</span>
+                        </div>
+                    </div>
+
+                    <!-- Форма редактирования (только для своего профиля) -->
+                    <form id="editProfileForm" class="edit-profile-form hidden">
+                        <h4>Редактирование профиля</h4>
+                        <div class="edit-grid">
+                            <div class="input-group">
+                                <label>Имя</label>
+                                <input type="text" id="editFirstName" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Фамилия (уникальная)</label>
+                                <input type="text" id="editLastName" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Класс</label>
+                                <input type="text" id="editUserClass" required>
+                            </div>
+                        </div>
+                        <p id="editError" class="error-msg hidden"></p>
+                        <div class="edit-actions">
+                            <button type="submit" id="saveProfileBtn" class="btn-primary">Сохранить изменения</button>
+                            <button type="button" id="cancelEditBtn" class="btn-secondary">Отмена</button>
+                        </div>
+                    </form>
+                </section>
+
+                <h3 class="section-title" id="profilePostsTitle">Публикации пользователя</h3>
+                <section id="profileFeed" class="news-feed"></section>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Шаблон одной карточки новости -->
+    <template id="postTemplate">
+        <article class="news-card">
+            <div class="card-header">
+                <div class="author-info">
+                    <h4 class="post-author clickable-author" title="Открыть профиль"></h4>
+                    <span class="post-date"></span>
+                </div>
+                <div class="card-header-actions">
+                    <button class="delete-post-btn hidden" title="Удалить свою новость">🗑️</button>
+                    <button class="view-status-btn"></button>
+                </div>
+            </div>
+            
+            <div class="card-text"></div>
+            <img class="card-image hidden" src="" alt="Фото новости">
+            
+            <div class="card-footer">
+                <button class="action-btn like-btn">
+                    <span class="like-icon">🤍</span> <span class="like-count">0</span>
+                </button>
+                <button class="action-btn comment-focus-btn">
+                    💬 <span class="comment-count">0</span>
+                </button>
+            </div>
+
+            <div class="comments-section">
+                <div class="comment-list"></div>
+                <form class="comment-form">
+                    <input type="text" class="comment-input" placeholder="Написать комментарий..." required>
+                    <button type="submit">Отправить</button>
+                </form>
+            </div>
+        </article>
+    </template>
+
+    <!-- Шаблон одного комментария -->
+    <template id="commentTemplate">
+        <div class="comment-item">
+            <span class="comment-author clickable-author" title="Открыть профиль"></span>
+            <span class="comment-text"></span>
+        </div>
+    </template>
+
+    <script src="script.js?v=4"></script>
+</body>
+</html>
