@@ -1,17 +1,25 @@
 const ID = '6b1526fa9ae09061bb9b04c3';
 const BASE_URL = ['https://api', 'jsonbin', 'io/v3/b/' + ID].join('.');
 const API_KEY = '$2a$10$XHIe14lK83jV1Qc/ndKIMO6Ki8w0QuHY2ZgomoULqBcyO/65mBJP6';
+const ADMIN_SECRET = 'BEKAAMAN4024';
 
 const $ = id => document.getElementById(id);
 let currentUser = JSON.parse(localStorage.getItem('school_user'));
 let viewedIds = JSON.parse(localStorage.getItem('school_viewed_ids')) || [];
+let isAdmin = localStorage.getItem('school_admin_unlocked') === 'true';
 let currentFilter = 'all';
 let selectedImage = null;
 let posts = [];
 let users = [];
+let activeView = 'feed';
 let activeProfileUser = null;
 
-// 1. Загрузка и сохранение базы (посты + пользователи)
+function getVerifiedHTML(userId, fallbackAuthorName = '') {
+    const u = users.find(user => user.id === userId) || 
+              users.find(user => fallbackAuthorName && fallbackAuthorName.toLowerCase().includes(user.fullName.toLowerCase()));
+    return (u && u.verified) ? `<span class="verified-badge" title="Подтверждённый аккаунт">✓</span>` : '';
+}
+
 async function loadDB() {
     $('refreshBtn').classList.add('spinning');
     try {
@@ -23,9 +31,16 @@ async function loadDB() {
         posts = Array.isArray(data.posts) ? data.posts : [];
         users = Array.isArray(data.users) ? data.users : [];
         
-        if (currentUser && !users.find(u => u.id === currentUser.id)) {
-            users.push(currentUser);
-            await saveDB(posts, users);
+        if (currentUser) {
+            const dbUser = users.find(u => u.id === currentUser.id);
+            if (!dbUser) {
+                users.push(currentUser);
+                await saveDB(posts, users);
+            } else {
+                currentUser = dbUser;
+                localStorage.setItem('school_user', JSON.stringify(currentUser));
+                updateHeaderBadge();
+            }
         }
         renderCurrentView();
     } catch (err) {
@@ -46,19 +61,46 @@ async function saveDB(newPosts, newUsers = users) {
         if (!res.ok) throw new Error();
         posts = newPosts;
         users = newUsers;
+        updateHeaderBadge();
         renderCurrentView();
     } catch {
         alert('Ошибка сохранения! Возможно, фото слишком тяжелое.');
     }
 }
+$('homeLogo').ondblclick = () => {
+    if (isAdmin) {
+        alert('Режим администратора уже активен 🛡️');
+        return;
+    }
+    $('adminPasswordInput').value = '';
+    $('adminError').classList.add('hidden');
+    $('adminModal').classList.remove('hidden');
+    $('adminPasswordInput').focus();
+};
 
-// Проверка уникальности фамилии
+$('closeAdminModalBtn').onclick = () => $('adminModal').classList.add('hidden');
+
+$('adminForm').onsubmit = e => {
+    e.preventDefault();
+    const entered = $('adminPasswordInput').value.trim();
+    if (entered === ADMIN_SECRET) {
+        isAdmin = true;
+        localStorage.setItem('school_admin_unlocked', 'true');
+        $('adminModal').classList.add('hidden');
+        updateHeaderBadge();
+        renderCurrentView();
+        alert('Доступ администратора активирован! Теперь вы можете выдавать галочки в профилях и удалять любые посты/комментарии 🛡️');
+    } else {
+        $('adminError').textContent = 'Неверный секретный пароль!';
+        $('adminError').classList.remove('hidden');
+    }
+};
+
 function isLastNameTaken(lastName, excludeUserId = null) {
     const clean = lastName.trim().toLowerCase();
     return users.some(u => u.id !== excludeUserId && (u.lastName || '').trim().toLowerCase() === clean);
 }
 
-// 2. Регистрация и старт
 if (!currentUser) {
     $('authModal').classList.remove('hidden');
 } else {
@@ -96,7 +138,8 @@ $('authForm').onsubmit = async e => {
         firstName,
         lastName,
         fullName: `${firstName} ${lastName}`,
-        userClass
+        userClass,
+        verified: false
     };
 
     localStorage.setItem('school_user', JSON.stringify(currentUser));
@@ -114,15 +157,38 @@ function startApp() {
 }
 
 function updateHeaderBadge() {
-    $('myProfileBtn').textContent = `👤 ${currentUser.fullName} • ${currentUser.userClass}`;
+    if (!currentUser) return;
+    const shield = isAdmin ? '🛡️ ' : '👤 ';
+    const badge = getVerifiedHTML(currentUser.id);
+    $('myProfileBtn').innerHTML = `${shield}${currentUser.fullName} • ${currentUser.userClass}${badge}`;
+}
+$('refreshBtn').onclick = loadDB;
+$('homeLogo').onclick = () => switchView('feed');
+$('usersListBtn').onclick = () => switchView('users');
+$('backFromUsersBtn').onclick = () => switchView('feed');
+$('backToFeedBtn').onclick = () => switchView('feed');
+$('myProfileBtn').onclick = () => openProfile(currentUser.id, `${currentUser.fullName} (${currentUser.userClass})`);
+
+function switchView(viewName) {
+    activeView = viewName;
+    $('feedView').classList.toggle('hidden', viewName !== 'feed');
+    $('usersView').classList.toggle('hidden', viewName !== 'users');
+    $('profileView').classList.toggle('hidden', viewName !== 'profile');
+    renderCurrentView();
 }
 
-$('refreshBtn').onclick = loadDB;
-$('homeLogo').onclick = () => closeProfile();
-$('myProfileBtn').onclick = () => openProfile(currentUser.id, `${currentUser.fullName} (${currentUser.userClass})`);
-$('backToFeedBtn').onclick = () => closeProfile();
+function renderCurrentView() {
+    if (activeView === 'users') {
+        renderUsersDirectory();
+    } else if (activeView === 'profile' && activeProfileUser) {
+        const fresh = users.find(u => u.id === activeProfileUser.id);
+        if (fresh) activeProfileUser = fresh;
+        renderProfile();
+    } else {
+        renderFeed();
+    }
+}
 
-// 3. Сжатие и выбор фото
 $('postImage').onchange = function() {
     const file = this.files[0];
     if (!file) return;
@@ -153,7 +219,6 @@ $('removeImageBtn').onclick = () => {
     $('imagePreviewContainer').classList.add('hidden');
 };
 
-// 4. Публикация новости
 $('postForm').onsubmit = async e => {
     e.preventDefault();
     const text = $('postText').value.trim();
@@ -184,61 +249,105 @@ $('postForm').onsubmit = async e => {
     $('publishBtn').disabled = false;
     $('publishBtn').textContent = 'Опубликовать';
 };
-// 5. Профили и редактирование
+
+$('userSearchInput').oninput = () => renderUsersDirectory();
+
+function renderUsersDirectory() {
+    const query = $('userSearchInput').value.trim().toLowerCase();
+    $('totalUsersCount').textContent = users.length;
+    const container = $('usersDirectoryList');
+    container.innerHTML = '';
+
+    const filteredUsers = users.filter(u => 
+        (u.fullName || '').toLowerCase().includes(query) ||
+        (u.userClass || '').toLowerCase().includes(query)
+    );
+
+    if (!filteredUsers.length) {
+        container.innerHTML = `<div class="empty-state">Ученики не найдены 🔍</div>`;
+        return;
+    }
+
+    filteredUsers.forEach(u => {
+        const item = document.createElement('div');
+        item.className = 'user-list-item';
+        const verifiedBadge = u.verified ? `<span class="verified-badge" title="Подтверждённый аккаунт">✓</span>` : '';
+        
+        item.innerHTML = `
+            <div class="user-list-left">
+                <div class="mini-avatar">${(u.fullName[0] || 'У').toUpperCase()}</div>
+                <div class="user-list-name">${u.fullName}${verifiedBadge}</div>
+            </div>
+            <span class="user-list-class">${u.userClass}</span>
+        `;
+        item.onclick = () => openProfile(u.id, `${u.fullName} (${u.userClass})`);
+        container.appendChild(item);
+    });
+}
 function openProfile(userId, fallbackName) {
-    const foundUser = users.find(u => u.id === userId);
+    const foundUser = users.find(u => u.id === userId) || 
+                      users.find(u => fallbackName && fallbackName.toLowerCase().includes(u.fullName.toLowerCase()));
+    
     if (foundUser) {
         activeProfileUser = foundUser;
     } else {
         activeProfileUser = {
             id: userId || fallbackName,
             fullName: fallbackName.split(' (')[0],
-            userClass: (fallbackName.match(/\(([^)]+)\)/) || ['', 'Ученик'])[1]
+            userClass: (fallbackName.match(/\(([^)]+)\)/) || ['', 'Ученик'])[1],
+            verified: false
         };
     }
 
-    $('feedView').classList.add('hidden');
-    $('profileView').classList.remove('hidden');
     $('editProfileForm').classList.add('hidden');
     $('editError').classList.add('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    renderProfile();
-}
-
-function closeProfile() {
-    activeProfileUser = null;
-    $('profileView').classList.add('hidden');
-    $('feedView').classList.remove('hidden');
-    renderFeed();
-}
-
-function renderCurrentView() {
-    if (activeProfileUser) {
-        const freshUser = users.find(u => u.id === activeProfileUser.id);
-        if (freshUser) activeProfileUser = freshUser;
-        renderProfile();
-    } else {
-        renderFeed();
-    }
+    switchView('profile');
 }
 
 function renderProfile() {
     const isMyProfile = activeProfileUser.id === currentUser.id;
+    const isRealUserInDB = users.some(u => u.id === activeProfileUser.id);
     const userPosts = posts.filter(p => 
         p.authorId === activeProfileUser.id || 
-        (!p.authorId && p.author.startsWith(activeProfileUser.fullName))
+        (p.author && p.author.toLowerCase().includes(activeProfileUser.fullName.toLowerCase()))
     );
 
     const totalLikes = userPosts.reduce((sum, p) => sum + (p.likedUsers ? p.likedUsers.length : 0), 0);
+    const verifiedBadge = activeProfileUser.verified ? `<span class="verified-badge" title="Подтверждённый аккаунт">✓</span>` : '';
 
     $('profileAvatar').textContent = (activeProfileUser.fullName[0] || 'У').toUpperCase();
-    $('profileName').textContent = activeProfileUser.fullName;
+    $('profileName').innerHTML = `${activeProfileUser.fullName}${verifiedBadge}`;
     $('profileClass').textContent = `Класс: ${activeProfileUser.userClass}`;
     $('profilePostsCount').textContent = userPosts.length;
     $('profileLikesCount').textContent = totalLikes;
     $('profilePostsTitle').textContent = isMyProfile ? 'Мои публикации' : `Публикации: ${activeProfileUser.fullName}`;
 
     $('editProfileToggleBtn').classList.toggle('hidden', !isMyProfile);
+
+    const verifyBtn = $('verifyUserBtn');
+    if (isAdmin && isRealUserInDB) {
+        verifyBtn.classList.remove('hidden');
+        if (activeProfileUser.verified) {
+            verifyBtn.textContent = '✖️ Снять галочку';
+            verifyBtn.classList.add('is-verified');
+        } else {
+            verifyBtn.textContent = '☑️ Выдать галочку';
+            verifyBtn.classList.remove('is-verified');
+        }
+        verifyBtn.onclick = async () => {
+            verifyBtn.disabled = true;
+            await loadDB();
+            const updatedUsers = users.map(u => 
+                u.id === activeProfileUser.id ? { ...u, verified: !u.verified } : u
+            );
+            await saveDB(posts, updatedUsers);
+            verifyBtn.disabled = false;
+        };
+    } else {
+        verifyBtn.classList.add('hidden');
+    }
+
     renderPostList(userPosts, $('profileFeed'), 'У этого пользователя пока нет публикаций 📭');
 }
 
@@ -270,7 +379,7 @@ $('editProfileForm').onsubmit = async e => {
         return;
     }
 
-    const oldAuthorLabel = `${currentUser.fullName} (${currentUser.userClass})`;
+    const oldFullName = currentUser.fullName;
     const newFullName = `${newFirst} ${newLast}`;
     const newAuthorLabel = `${newFullName} (${newClass})`;
 
@@ -284,9 +393,9 @@ $('editProfileForm').onsubmit = async e => {
 
     const updatedUsers = users.map(u => u.id === currentUser.id ? currentUser : u);
     const updatedPosts = posts.map(p => {
-        const isAuthor = p.authorId === currentUser.id || p.author === oldAuthorLabel;
+        const isAuthor = p.authorId === currentUser.id || (p.author && p.author.toLowerCase().includes(oldFullName.toLowerCase()));
         const updatedComments = (p.comments || []).map(c => 
-            (c.authorId === currentUser.id || c.author === oldAuthorLabel)
+            (c.authorId === currentUser.id || (c.author && c.author.toLowerCase().includes(oldFullName.toLowerCase())))
                 ? { ...c, authorId: currentUser.id, author: newAuthorLabel }
                 : c
         );
@@ -299,8 +408,6 @@ $('editProfileForm').onsubmit = async e => {
     $('saveProfileBtn').disabled = false;
     $('editProfileForm').classList.add('hidden');
 };
-
-// 6. Фильтры, удаление и отрисовка постов
 function markViewed(id) {
     if (!viewedIds.includes(id)) {
         viewedIds.push(id);
@@ -344,12 +451,13 @@ function renderPostList(listToRender, container, emptyMessage) {
         const isViewed = viewedIds.includes(post.id);
         const likes = post.likedUsers || [];
         const isLiked = likes.includes(currentUser.id);
-        const isMyPost = post.authorId === currentUser.id || post.author === `${currentUser.fullName} (${currentUser.userClass})`;
+        const isMyPost = post.authorId === currentUser.id || 
+            (post.author && post.author.toLowerCase().includes(currentUser.fullName.toLowerCase()));
 
         if (!isViewed) card.classList.add('unviewed');
 
         const authorEl = clone.querySelector('.post-author');
-        authorEl.textContent = post.author;
+        authorEl.innerHTML = `${post.author}${getVerifiedHTML(post.authorId, post.author)}`;
         authorEl.onclick = () => openProfile(post.authorId, post.author);
 
         clone.querySelector('.post-date').textContent = post.date;
@@ -362,7 +470,7 @@ function renderPostList(listToRender, container, emptyMessage) {
         }
 
         const delBtn = clone.querySelector('.delete-post-btn');
-        if (isMyPost) {
+        if (isMyPost || isAdmin) {
             delBtn.classList.remove('hidden');
             delBtn.onclick = async () => {
                 if (!confirm('Точно удалить эту новость?')) return;
@@ -400,12 +508,27 @@ function renderPostList(listToRender, container, emptyMessage) {
         const comments = post.comments || [];
         clone.querySelector('.comment-count').textContent = comments.length;
         const list = clone.querySelector('.comment-list');
-        comments.forEach(c => {
+        comments.forEach((c, cIndex) => {
             const cClone = commentTpl.content.cloneNode(true);
             const cAuthor = cClone.querySelector('.comment-author');
-            cAuthor.textContent = c.author + ':';
+            cAuthor.innerHTML = `${c.author}${getVerifiedHTML(c.authorId, c.author)}:`;
             cAuthor.onclick = () => openProfile(c.authorId, c.author);
             cClone.querySelector('.comment-text').textContent = c.text;
+
+            const delCommentBtn = cClone.querySelector('.delete-comment-btn');
+            if (isAdmin) {
+                delCommentBtn.classList.remove('hidden');
+                delCommentBtn.onclick = async () => {
+                    if (!confirm('Удалить этот комментарий?')) return;
+                    await loadDB();
+                    const target = posts.find(p => p.id === post.id);
+                    if (target && target.comments) {
+                        target.comments.splice(cIndex, 1);
+                        await saveDB(posts);
+                    }
+                };
+            }
+
             list.appendChild(cClone);
         });
 

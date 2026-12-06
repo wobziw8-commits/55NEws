@@ -26,10 +26,27 @@ body {
     padding: 0 16px;
 }
 
+/* Неоновая галочка верификации */
+.verified-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    background: linear-gradient(135deg, #06b6d4, #3b82f6);
+    color: #ffffff;
+    border-radius: 50%;
+    font-size: 0.68rem;
+    font-weight: 900;
+    margin-left: 5px;
+    vertical-align: middle;
+    box-shadow: 0 0 10px rgba(6, 182, 212, 0.85);
+}
+
 /* Неоновый логотип 55NEws */
 .logo, .modal-logo {
     font-family: 'Orbitron', sans-serif;
-    font-size: 1.65rem;
+    font-size: 1.55rem;
     font-weight: 900;
     letter-spacing: 1.5px;
     color: #ffffff;
@@ -51,7 +68,7 @@ body {
     cursor: default;
 }
 
-/* Модальное окно регистрации */
+/* Модальные окна (Регистрация и Админка) */
 .modal-overlay {
     position: fixed;
     inset: 0;
@@ -76,7 +93,7 @@ body {
 
 .modal-box h2 {
     font-family: 'Unbounded', sans-serif;
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     margin-bottom: 8px;
     text-align: center;
 }
@@ -145,23 +162,41 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
 }
 
 .header-right {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+}
+
+.nav-pill-btn {
+    background: rgba(6, 182, 212, 0.14);
+    border: 1px solid rgba(6, 182, 212, 0.45);
+    color: #38bdf8;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+}
+
+.nav-pill-btn:hover {
+    background: rgba(6, 182, 212, 0.28);
+    box-shadow: 0 0 14px rgba(6, 182, 212, 0.4);
 }
 
 .refresh-btn {
     background: rgba(30, 41, 59, 0.8);
     border: 1px solid rgba(6, 182, 212, 0.4);
     color: #ffffff;
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     cursor: pointer;
-    font-size: 1rem;
+    font-size: 0.95rem;
     transition: all 0.25s;
 }
 
@@ -182,18 +217,117 @@ body {
     background: rgba(139, 92, 246, 0.18);
     border: 1px solid rgba(168, 85, 247, 0.6);
     color: #f3e8ff;
-    padding: 7px 15px;
+    padding: 7px 14px;
     border-radius: 20px;
-    font-size: 0.85rem;
+    font-size: 0.83rem;
     font-weight: 600;
     cursor: pointer;
     box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
     transition: all 0.25s;
+    display: inline-flex;
+    align-items: center;
 }
 
 .user-badge:hover {
     background: rgba(139, 92, 246, 0.35);
     box-shadow: 0 0 18px rgba(217, 70, 239, 0.5);
+}
+/* Каталог всех пользователей */
+.users-directory-card {
+    background: rgba(17, 24, 39, 0.9);
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+
+.directory-header {
+    margin-bottom: 18px;
+}
+
+.directory-header h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+    color: #f8fafc;
+}
+
+.search-input {
+    width: 100%;
+    padding: 11px 15px;
+    background: #090d16;
+    border: 1px solid #1e293b;
+    color: #ffffff;
+    border-radius: 12px;
+    font-size: 0.92rem;
+    outline: none;
+}
+
+.search-input:focus {
+    border-color: #06b6d4;
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.3);
+}
+
+.users-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.user-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #090d16;
+    border: 1px solid #1e293b;
+    padding: 12px 16px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.user-list-item:hover {
+    border-color: #a855f7;
+    transform: translateX(4px);
+    box-shadow: 0 0 15px rgba(168, 85, 247, 0.2);
+}
+
+.user-list-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.mini-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.user-list-name {
+    font-weight: 600;
+    color: #f1f5f9;
+    font-size: 0.95rem;
+}
+
+.user-list-class {
+    font-size: 0.8rem;
+    color: #38bdf8;
+    background: rgba(6, 182, 212, 0.12);
+    padding: 4px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+@media (max-width: 500px) {
+    .hide-mobile { display: none; }
 }
 
 /* Страница профиля */
@@ -253,9 +387,12 @@ body {
 
 .profile-details h2 {
     font-family: 'Unbounded', sans-serif;
-    font-size: 1.2rem;
+    font-size: 1.15rem;
     color: #ffffff;
     margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
 }
 
 .profile-class-badge {
@@ -269,13 +406,44 @@ body {
     font-weight: 600;
 }
 
+.profile-action-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.verify-btn {
+    background: rgba(6, 182, 212, 0.18);
+    border: 1px solid #06b6d4;
+    color: #38bdf8;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
+    transition: all 0.2s;
+}
+
+.verify-btn:hover {
+    background: rgba(6, 182, 212, 0.35);
+    color: #ffffff;
+}
+
+.verify-btn.is-verified {
+    background: rgba(244, 63, 94, 0.15);
+    border-color: #fb7185;
+    color: #fda4af;
+    box-shadow: none;
+}
+
 .edit-btn {
     background: rgba(30, 41, 59, 0.9);
     border: 1px solid #475569;
     color: #e2e8f0;
     padding: 8px 14px;
     border-radius: 10px;
-    font-size: 0.85rem;
+    font-size: 0.83rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
@@ -356,13 +524,12 @@ body {
     color: #cbd5e1;
     margin-bottom: 16px;
 }
-/* Основной контейнер */
+/* Основной контейнер и форма создания поста */
 .main-layout {
     padding-top: 28px;
     padding-bottom: 56px;
 }
 
-/* Блок создания поста */
 .create-post-card {
     background: rgba(17, 24, 39, 0.85);
     border: 1px solid rgba(6, 182, 212, 0.3);
@@ -420,7 +587,6 @@ textarea:focus {
 .file-upload-btn:hover {
     border-color: #06b6d4;
     color: #38bdf8;
-    box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
 }
 
 .file-name {
@@ -432,7 +598,6 @@ textarea:focus {
     text-overflow: ellipsis;
 }
 
-/* Неоновая градиентная кнопка */
 .btn-primary {
     background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 50%, #d946ef 100%);
     color: #ffffff;
@@ -488,7 +653,7 @@ textarea:focus {
     cursor: pointer;
 }
 
-/* Фильтры */
+/* Фильтры и лента карточек */
 .filter-bar {
     display: flex;
     gap: 10px;
@@ -531,7 +696,6 @@ textarea:focus {
     font-size: 0.75rem;
 }
 
-/* Карточки новостей */
 .news-feed {
     display: flex;
     flex-direction: column;
@@ -545,11 +709,6 @@ textarea:focus {
     padding: 22px;
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
     border-left: 4px solid #334155;
-    transition: transform 0.2s, border-color 0.25s;
-}
-
-.news-card:hover {
-    border-color: rgba(139, 92, 246, 0.4);
 }
 
 .news-card.unviewed {
@@ -567,19 +726,18 @@ textarea:focus {
 
 .author-info h4 {
     font-family: 'Unbounded', sans-serif;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: #f8fafc;
 }
 
 .clickable-author {
     cursor: pointer;
-    transition: color 0.2s, text-shadow 0.2s;
+    transition: color 0.2s;
 }
 
 .clickable-author:hover {
     color: #38bdf8 !important;
-    text-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
     text-decoration: underline;
 }
 
@@ -602,12 +760,10 @@ textarea:focus {
     border-radius: 8px;
     font-size: 0.8rem;
     cursor: pointer;
-    transition: all 0.2s;
 }
 
 .delete-post-btn:hover {
     background: rgba(244, 63, 94, 0.3);
-    box-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
 }
 
 .view-status-btn {
@@ -619,19 +775,12 @@ textarea:focus {
     font-weight: 600;
     color: #94a3b8;
     cursor: pointer;
-    transition: all 0.25s;
-}
-
-.view-status-btn:hover {
-    border-color: #06b6d4;
-    color: #38bdf8;
 }
 
 .view-status-btn.viewed {
     background: rgba(16, 185, 129, 0.15);
     border-color: rgba(16, 185, 129, 0.5);
     color: #34d399;
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.2);
 }
 
 .card-text {
@@ -668,7 +817,6 @@ textarea:focus {
     color: #94a3b8;
     cursor: pointer;
     font-weight: 600;
-    transition: all 0.2s;
 }
 
 .action-btn:hover {
@@ -677,7 +825,6 @@ textarea:focus {
 
 .action-btn.liked {
     color: #fb7185;
-    text-shadow: 0 0 10px rgba(244, 63, 94, 0.6);
 }
 
 .comments-section {
@@ -700,12 +847,31 @@ textarea:focus {
     border-radius: 10px;
     font-size: 0.85rem;
     color: #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
 }
 
 .comment-author {
     font-weight: 700;
     margin-right: 6px;
     color: #38bdf8;
+}
+
+.delete-comment-btn {
+    background: none;
+    border: none;
+    color: #fb7185;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.delete-comment-btn:hover {
+    background: rgba(244, 63, 94, 0.2);
 }
 
 .comment-form {
@@ -737,13 +903,11 @@ textarea:focus {
     font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.25s;
 }
 
 .comment-form button:hover {
     background: #8b5cf6;
     color: #ffffff;
-    box-shadow: 0 0 14px rgba(139, 92, 246, 0.5);
 }
 
 .empty-state {
