@@ -1,16 +1,18 @@
-// ================= ДАННЫЕ И ИНГРЕДИЕНТЫ =================
+// ================= ДАННЫЕ И ИНГРЕДИЕНТЫ (9 ЭТАПОВ) =================
 const STEPS = [
   {
     id: 'dough',
     title: '1. Выберите тесто',
-    hint: 'Основа задает характер всей пиццы',
+    hint: 'Основа задает текстуру и характер пиццы',
     multi: false,
     options: [
       { id: 'classic', name: 'Классическое', desc: 'Пышный золотистый бортик', icon: '🥖', color: '#f3d5a5', crust: '#d99b52', tags: ['classic', 'universal'] },
-      { id: 'thin', name: 'Тонкое римское', desc: 'Хрустящее и легкое', icon: '🫓', color: '#f7e1b5', crust: '#c9883e', tags: ['light', 'universal'] },
+      { id: 'thin', name: 'Тонкое римское', desc: 'Хрустящее и воздушное', icon: '🫓', color: '#f7e1b5', crust: '#c9883e', tags: ['light', 'universal'] },
       { id: 'cheese_crust', name: 'Сырный борт', desc: 'С расплавленной моцареллой внутри', icon: '🧀', color: '#f4d08c', crust: '#e09f3e', tags: ['rich', 'cheese'] },
-      { id: 'rye', name: 'Ржаное цельнозерновое', desc: 'Темное с насыщенным вкусом', icon: '🌾', color: '#b08968', crust: '#7f5539', tags: ['rustic', 'meat'] },
-      { id: 'black', name: 'Черное (чернила каракатицы)', desc: 'Эффектное и необычное', icon: '🖤', color: '#3a3a3c', crust: '#1c1c1e', tags: ['seafood', 'exotic'] }
+      { id: 'sausage_crust', name: 'Хот-дог борт', desc: 'С сочными мини-сосисками в бортике', icon: '🌭', color: '#f2cc8f', crust: '#d48c46', tags: ['meat', 'hearty'] },
+      { id: 'rye', name: 'Ржаное зерновое', desc: 'Темное с насыщенным вкусом', icon: '🌾', color: '#b08968', crust: '#7f5539', tags: ['rustic', 'meat'] },
+      { id: 'black', name: 'Черное (каракатица)', desc: 'Эффектное черное тесто', icon: '🖤', color: '#3a3a3c', crust: '#1c1c1e', tags: ['seafood', 'exotic'] },
+      { id: 'spinach', name: 'Шпинатное зеленое', desc: 'Нежное тесто со свежим шпинатом', icon: '🥬', color: '#a3b18a', crust: '#588157', tags: ['light', 'herbal'] }
     ]
   },
   {
@@ -22,7 +24,8 @@ const STEPS = [
       { id: 'round', name: 'Классический круг', desc: 'Идеальная симметрия', icon: '⭕', tags: ['classic'] },
       { id: 'square', name: 'Сицилийский квадрат', desc: 'Больше места для начинки', icon: '🟥', tags: ['hearty'] },
       { id: 'heart', name: 'Романтичное сердце', desc: 'Для особого ужина', icon: '❤️', tags: ['sweet', 'classic'] },
-      { id: 'oval', name: 'Римская лодочка (овал)', desc: 'Вытянутая форма', icon: '🏉', tags: ['light'] }
+      { id: 'oval', name: 'Римская лодочка', desc: 'Вытянутая форма', icon: '🏉', tags: ['light'] },
+      { id: 'star', name: 'Звезда с лучиками', desc: 'Фигурные края для компании', icon: '⭐', tags: ['exotic'] }
     ]
   },
   {
@@ -34,9 +37,11 @@ const STEPS = [
       { id: 'tomato', name: 'Томатный с базиликом', desc: 'Итальянская классика', icon: '🍅', color: '#c1121f', tags: ['tomato', 'universal'] },
       { id: 'creamy', name: 'Сливочный Альфредо', desc: 'Нежный с пармезаном', icon: '🥛', color: '#f8edeb', tags: ['creamy', 'chicken', 'mushroom'] },
       { id: 'bbq', name: 'Дымный Барбекю', desc: 'Сладковато-пряный', icon: '🔥', color: '#581818', tags: ['bbq', 'meat', 'smoky'] },
-      { id: 'pesto', name: 'Зеленый Песто', desc: 'Базилик, кедровые орехи и масло', icon: '🌿', color: '#386641', tags: ['herbal', 'chicken', 'cheese'] },
+      { id: 'pesto', name: 'Зеленый Песто', desc: 'Базилик, орехи и оливковое масло', icon: '🌿', color: '#386641', tags: ['herbal', 'chicken', 'cheese'] },
       { id: 'garlic', name: 'Чесночный Ранч', desc: 'Пикантный сливочно-травяной', icon: '🧄', color: '#eae2b7', tags: ['creamy', 'meat'] },
-      { id: 'spicy', name: 'Острый Диабло', desc: 'С перцем чили и паприкой', icon: '🌶️', color: '#9b2226', tags: ['spicy', 'meat'] }
+      { id: 'spicy', name: 'Острый Диабло', desc: 'С перцем чили и паприкой', icon: '🌶️', color: '#9b2226', tags: ['spicy', 'meat'] },
+      { id: 'cheese_sauce', name: 'Сырный Чеддер', desc: 'Густой соус из плавленого чеддера', icon: '🧀', color: '#f77f00', tags: ['cheese', 'meat'] },
+      { id: 'truffle', name: 'Трюфельный крем', desc: 'Изысканный грибной аромат', icon: '🍄', color: '#cbbba0', tags: ['gourmet', 'mushroom', 'creamy'] }
     ]
   },
   {
@@ -50,7 +55,9 @@ const STEPS = [
       { id: 'bacon', name: 'Хрустящий бекон', desc: 'Поджаристые ломтики', icon: '🥓', color: '#bc4749', tags: ['meat', 'bbq', 'creamy'] },
       { id: 'ham', name: 'Ветчина Прошутто', desc: 'Тонкие мясные слайсы', icon: '🍖', color: '#f28482', tags: ['meat', 'sweet', 'universal'] },
       { id: 'beef', name: 'Пряная говядина', desc: 'Сочные мясные кусочки', icon: '🥩', color: '#6f1d1b', tags: ['meat', 'bbq', 'spicy'] },
-      { id: 'shrimp', name: 'Тигровые креветки', desc: 'Морской деликатес', icon: '🍤', color: '#ff9ebb', tags: ['seafood', 'creamy', 'herbal'] }
+      { id: 'shrimp', name: 'Тигровые креветки', desc: 'Морской деликатес', icon: '🍤', color: '#ff9ebb', tags: ['seafood', 'creamy', 'herbal'] },
+      { id: 'salmon', name: 'Лосось шеф-посола', desc: 'Нежные кусочки красной рыбы', icon: '🍣', color: '#ff758f', tags: ['seafood', 'creamy'] },
+      { id: 'salami', name: 'Салями Милано', desc: 'Пряная итальянская колбаса', icon: '🥩', color: '#a4161a', tags: ['meat', 'universal'] }
     ]
   },
   {
@@ -63,7 +70,8 @@ const STEPS = [
       { id: 'cheddar', name: 'Чеддер', desc: 'Яркий сливочно-ореховый вкус', icon: '🟧', color: '#ff9f1c', tags: ['meat', 'bbq'] },
       { id: 'parmesan', name: 'Пармезан', desc: 'Выдержанный пикантный', icon: '🧀', color: '#f4e285', tags: ['universal', 'herbal'] },
       { id: 'dorblu', name: 'Дорблю (с плесенью)', desc: 'Для гурманов и смелых сочетаний', icon: '🔵', color: '#d8e2dc', tags: ['gourmet', 'sweet', 'creamy'] },
-      { id: 'suluguni', name: 'Сулугуни', desc: 'Сочный рассольный сыр', icon: '🍥', color: '#fcf6bd', tags: ['meat', 'herbal'] }
+      { id: 'suluguni', name: 'Сулугуни', desc: 'Сочный рассольный сыр', icon: '🍥', color: '#fcf6bd', tags: ['meat', 'herbal'] },
+      { id: 'feta', name: 'Сыр Фета', desc: 'Нежные солоноватые кубики', icon: '⬜', color: '#ffffff', tags: ['herbal', 'seafood'] }
     ]
   },
   {
@@ -77,20 +85,48 @@ const STEPS = [
       { id: 'olives', name: 'Маслины', desc: 'Средиземноморская нотка', icon: '🫒', color: '#2b2d42', tags: ['tomato', 'meat', 'seafood'] },
       { id: 'jalapeno', name: 'Перец Халапеньо', desc: 'Жгучая острота', icon: '🌶️', color: '#55a630', tags: ['spicy', 'meat', 'bbq'] },
       { id: 'pineapple', name: 'Ананасы', desc: 'Сладкие тропические кусочки', icon: '🍍', color: '#ffd166', tags: ['sweet', 'chicken'] },
+      { id: 'pear', name: 'Карамельная груша', desc: 'Идеальна к голубому сыру', icon: '🍐', color: '#e9d8a6', tags: ['sweet', 'gourmet'] },
       { id: 'onion', name: 'Красный лук', desc: 'Хрустящие кольца', icon: '🧅', color: '#9d4edd', tags: ['bbq', 'meat'] },
+      { id: 'corn', name: 'Сладкая кукуруза', desc: 'Сочные золотистые зерна', icon: '🌽', color: '#ffb703', tags: ['chicken', 'sweet'] },
+      { id: 'pickles', name: 'Маринованные огурчики', desc: 'Хрустящая кислинка', icon: '🥒', color: '#6a994e', tags: ['meat', 'bbq'] },
       { id: 'basil', name: 'Свежий базилик', desc: 'Ароматные листья', icon: '🍃', color: '#2b9348', tags: ['universal', 'tomato'] }
     ]
   },
   {
     id: 'baking',
     title: '7. Способ запекания',
-    hint: 'Финальный штрих перед подачей',
+    hint: 'Термическая обработка пиццы',
     multi: false,
     options: [
       { id: 'wood', name: 'Дровяная печь (450°C)', desc: 'Румяные подпалины и аромат дымка', icon: '🔥', bakeLevel: 1.15, tags: ['perfect'] },
       { id: 'stone', name: 'На пекарском камне', desc: 'Равномерная хрустящая корочка', icon: '🪨', bakeLevel: 1.0, tags: ['perfect'] },
       { id: 'grill', name: 'Режим Гриль', desc: 'Интенсивная румяная корочка сверху', icon: '⚡', bakeLevel: 1.25, tags: ['crispy'] },
       { id: 'light_bake', name: 'Деликатное томление', desc: 'Мягкое тесто и нежный сыр', icon: '♨️', bakeLevel: 0.85, tags: ['soft'] }
+    ]
+  },
+  {
+    id: 'finish',
+    title: '8. Финишный штрих и специи',
+    hint: 'Добавляется сразу после печи для яркого аромата',
+    multi: true,
+    options: [
+      { id: 'oregano', name: 'Сушеный орегано', desc: 'Классический аромат пиццерии', icon: '🌿', color: '#386641', tags: ['universal'] },
+      { id: 'chili_flakes', name: 'Хлопья чили', desc: 'Острый финальный акцент', icon: '🌶️', color: '#d00000', tags: ['spicy', 'meat'] },
+      { id: 'truffle_oil', name: 'Трюфельное масло', desc: 'Изысканный ресторанный блеск', icon: '✨', color: '#ffb703', tags: ['gourmet', 'mushroom'] },
+      { id: 'balsamic', name: 'Бальзамический крем', desc: 'Кисло-сладкая темная глазурь', icon: '🍯', color: '#3d1e16', tags: ['gourmet', 'sweet', 'herbal'] },
+      { id: 'arugula', name: 'Свежая руккола', desc: 'Пряная зелень поверх горячей пиццы', icon: '🥗', color: '#52b788', tags: ['herbal', 'seafood', 'meat'] }
+    ]
+  },
+  {
+    id: 'cut',
+    title: '9. Нарезка перед подачей',
+    hint: 'Как разрезать готовый шедевр?',
+    multi: false,
+    options: [
+      { id: '8_slices', name: 'Классика (8 кусков)', desc: 'Удобные треугольные слайсы', icon: '🍕', tags: ['classic'] },
+      { id: '6_slices', name: 'Крупные (6 кусков)', desc: 'Для тех, кто любит посытнее', icon: '📐', tags: ['hearty'] },
+      { id: 'party_grid', name: 'Вечеринка (квадратики)', desc: 'Удобно брать на большую компанию', icon: '🪟', tags: ['party'] },
+      { id: 'whole', name: 'Не разрезать', desc: 'Подать целой как в Неаполе', icon: '🍽️', tags: ['gourmet'] }
     ]
   }
 ];
@@ -103,7 +139,9 @@ const state = {
   meat: [],
   cheese: [],
   veggies: [],
-  baking: null
+  baking: null,
+  finish: [],
+  cut: '8_slices'
 };
 
 const placedItems = [];
@@ -216,18 +254,31 @@ function createShapePath(ctx, shape, scale = 1) {
     ctx.moveTo(cx, cy + 165 * s);
     ctx.bezierCurveTo(cx - 210 * s, cy + 40 * s, cx - 190 * s, cy - 150 * s, cx, cy - 65 * s);
     ctx.bezierCurveTo(cx + 190 * s, cy - 150 * s, cx + 210 * s, cy + 40 * s, cx, cy + 165 * s);
+  } else if (shape === 'star') {
+    const spikes = 6;
+    const outerR = r * 1.04;
+    const innerR = r * 0.82;
+    for (let i = 0; i < spikes * 2; i++) {
+      const currR = i % 2 === 0 ? outerR : innerR;
+      const angle = (i * Math.PI) / spikes - Math.PI / 2;
+      const x = cx + Math.cos(angle) * currR;
+      const y = cy + Math.sin(angle) * currR;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
   }
   ctx.closePath();
 }
 
 function getRandomPointInPizza(shape) {
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 60; i++) {
     const rx = (Math.random() - 0.5) * 280;
     const ry = (Math.random() - 0.5) * 280;
-    if (shape === 'round' && rx * rx + ry * ry < 140 * 140) return { x: cx + rx, y: cy + ry };
-    if (shape === 'square' && Math.abs(rx) < 120 && Math.abs(ry) < 120) return { x: cx + rx, y: cy + ry };
-    if (shape === 'oval' && (rx * rx) / (155 * 155) + (ry * ry) / (105 * 105) < 1) return { x: cx + rx, y: cy + ry };
-    if (shape === 'heart' && rx * rx + (ry + 10) * (ry + 10) < 125 * 125) return { x: cx + rx, y: cy + ry };
+    if (shape === 'round' && rx * rx + ry * ry < 138 * 138) return { x: cx + rx, y: cy + ry };
+    if (shape === 'square' && Math.abs(rx) < 118 && Math.abs(ry) < 118) return { x: cx + rx, y: cy + ry };
+    if (shape === 'oval' && (rx * rx) / (152 * 152) + (ry * ry) / (102 * 102) < 1) return { x: cx + rx, y: cy + ry };
+    if (shape === 'heart' && rx * rx + (ry + 10) * (ry + 10) < 120 * 120) return { x: cx + rx, y: cy + ry };
+    if (shape === 'star' && rx * rx + ry * ry < 122 * 122) return { x: cx + rx, y: cy + ry };
   }
   return { x: cx, y: cy };
 }
@@ -237,7 +288,11 @@ function spawnIngredientVisuals(category, option) {
     if (placedItems[i].optionId === option.id) placedItems.splice(i, 1);
   }
 
-  const count = category === 'cheese' ? 35 : (category === 'veggies' ? 14 : 11);
+  let count = 12;
+  if (category === 'cheese') count = 36;
+  else if (category === 'veggies') count = 14;
+  else if (category === 'finish') count = 24;
+
   for (let i = 0; i < count; i++) {
     const pt = getRandomPointInPizza(state.shape);
     placedItems.push({
@@ -247,9 +302,8 @@ function spawnIngredientVisuals(category, option) {
       x: pt.x,
       y: pt.y,
       angle: Math.random() * Math.PI * 2,
-      scale: 0.01,
       targetScale: 0.85 + Math.random() * 0.35,
-      delay: i * 18,
+      delay: i * 16,
       createdAt: performance.now()
     });
   }
@@ -260,7 +314,6 @@ function removeIngredientVisuals(optionId) {
     if (placedItems[i].optionId === optionId) placedItems.splice(i, 1);
   }
 }
-
 function renderLoop(now) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -290,12 +343,18 @@ function renderLoop(now) {
     createShapePath(ctx, state.shape, 0.93);
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#ffca3a';
-    ctx.setLineDash([12, 8]);
+    ctx.setLineDash([14, 8]);
+    ctx.stroke();
+  } else if (state.dough === 'sausage_crust') {
+    createShapePath(ctx, state.shape, 0.93);
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#bc4749';
+    ctx.setLineDash([18, 10]);
     ctx.stroke();
   }
   ctx.restore();
 
-  // 2. Соус с плавной анимацией растекания
+  // 2. Соус с анимацией растекания
   if (state.sauce) {
     if (sauceAnimProgress < 1) sauceAnimProgress += 0.04;
     const sauceObj = STEPS[2].options.find(o => o.id === state.sauce);
@@ -312,8 +371,8 @@ function renderLoop(now) {
   ctx.clip();
 
   // 3. Отрисовка сыра, мяса и овощей
-  const layerOrder = ['cheese', 'meat', 'veggies'];
-  layerOrder.forEach(layer => {
+  const preBakeLayers = ['cheese', 'meat', 'veggies'];
+  preBakeLayers.forEach(layer => {
     placedItems.filter(item => item.category === layer).forEach(item => {
       const elapsed = now - item.createdAt - item.delay;
       if (elapsed <= 0) return;
@@ -330,11 +389,12 @@ function renderLoop(now) {
       if (item.category === 'cheese') {
         ctx.fillStyle = item.color;
         ctx.beginPath();
-        ctx.roundRect(-14, -4, 28, 8, 4);
+        if (item.optionId === 'feta') ctx.roundRect(-7, -7, 14, 14, 2);
+        else ctx.roundRect(-14, -4, 28, 8, 4);
         ctx.fill();
       } else if (item.category === 'meat') {
-        if (item.optionId === 'pepperoni') {
-          ctx.fillStyle = '#9e2a2b';
+        if (item.optionId === 'pepperoni' || item.optionId === 'salami') {
+          ctx.fillStyle = item.color;
           ctx.beginPath();
           ctx.arc(0, 0, 17, 0, Math.PI * 2);
           ctx.fill();
@@ -375,8 +435,8 @@ function renderLoop(now) {
           ctx.beginPath();
           ctx.arc(0, 0, 9, 0, Math.PI * 2);
           ctx.stroke();
-        } else if (item.optionId === 'pineapple') {
-          ctx.fillStyle = '#ffd166';
+        } else if (item.optionId === 'pineapple' || item.optionId === 'pear') {
+          ctx.fillStyle = item.color;
           ctx.beginPath();
           ctx.moveTo(-10, 8);
           ctx.lineTo(10, 8);
@@ -395,6 +455,16 @@ function renderLoop(now) {
           ctx.beginPath();
           ctx.arc(0, 0, 12, 0, Math.PI * 1.6);
           ctx.stroke();
+        } else if (item.optionId === 'corn') {
+          ctx.fillStyle = '#ffb703';
+          ctx.beginPath();
+          ctx.arc(0, 0, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (item.optionId === 'pickles') {
+          ctx.fillStyle = '#6a994e';
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
         } else if (item.optionId === 'basil') {
           ctx.fillStyle = '#2b9348';
           ctx.beginPath();
@@ -428,9 +498,75 @@ function renderLoop(now) {
     if (bakeObj.bakeLevel >= 1.15) {
       ctx.strokeStyle = `rgba(35, 18, 8, ${0.45 * bakeAnimProgress})`;
       ctx.lineWidth = 10;
-      ctx.setLineDash([15, 25, 8, 30]);
+      ctx.setLineDash([12, 34, 6, 48]);
       createShapePath(ctx, state.shape, 0.94);
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 5. Финишный штрих и специи (поверх запеченной пиццы)
+  ctx.save();
+  createShapePath(ctx, state.shape, 0.84);
+  ctx.clip();
+  placedItems.filter(item => item.category === 'finish').forEach(item => {
+    const elapsed = now - item.createdAt - item.delay;
+    if (elapsed <= 0) return;
+    const t = Math.min(1, elapsed / 280);
+    const s = item.targetScale * t;
+
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.rotate(item.angle);
+    ctx.scale(s, s);
+
+    if (item.optionId === 'arugula') {
+      ctx.fillStyle = '#52b788';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 13, 5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.optionId === 'balsamic' || item.optionId === 'truffle_oil') {
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 0.85);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+  ctx.restore();
+
+  // 6. Линии нарезки
+  if (state.stepIndex === 8 && state.cut !== 'whole') {
+    ctx.save();
+    createShapePath(ctx, state.shape, 0.98);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(40, 20, 10, 0.55)';
+    ctx.lineWidth = 2.5;
+
+    if (state.cut === '8_slices' || state.cut === '6_slices') {
+      const lines = state.cut === '8_slices' ? 4 : 3;
+      for (let i = 0; i < lines; i++) {
+        const ang = (i * Math.PI) / lines;
+        ctx.beginPath();
+        ctx.moveTo(cx - Math.cos(ang) * 220, cy - Math.sin(ang) * 220);
+        ctx.lineTo(cx + Math.cos(ang) * 220, cy + Math.sin(ang) * 220);
+        ctx.stroke();
+      }
+    } else if (state.cut === 'party_grid') {
+      for (let offset = -120; offset <= 120; offset += 60) {
+        ctx.beginPath();
+        ctx.moveTo(cx + offset, cy - 220);
+        ctx.lineTo(cx + offset, cy + 220);
+        ctx.moveTo(cx - 220, cy + offset);
+        ctx.lineTo(cx + 220, cy + offset);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -479,6 +615,8 @@ function renderStep() {
 
   btnPrev.disabled = state.stepIndex === 0;
   btnNext.textContent = state.stepIndex === STEPS.length - 1 ? 'Узнать результат ✨' : 'Далее →';
+
+  document.querySelector('.controls-panel').scrollTop = 0;
 }
 
 function handleSelect(step, opt) {
@@ -545,7 +683,7 @@ function calculateCompatibility() {
   let score = 55;
   const notes = [];
 
-  if (state.cheese.length > 0) score += 12;
+  if (state.cheese.length > 0) score += 10;
   else { score -= 18; notes.push('пицца без сыра получилась суховатой'); }
 
   if (state.meat.length === 0 && state.veggies.length === 0) {
@@ -553,11 +691,11 @@ function calculateCompatibility() {
     notes.push('почти нет топпингов — слишком пусто');
   }
 
-  const totalToppings = state.meat.length + state.cheese.length + state.veggies.length;
-  if (totalToppings > 8) {
-    score -= 12;
-    notes.push('слишком много всего сразу, вкусы перебивают друг друга');
-  } else if (totalToppings >= 3 && totalToppings <= 6) {
+  const totalToppings = state.meat.length + state.cheese.length + state.veggies.length + state.finish.length;
+  if (totalToppings > 10) {
+    score -= 14;
+    notes.push('слишком много ингредиентов — вкусы перебивают друг друга');
+  } else if (totalToppings >= 4 && totalToppings <= 8) {
     score += 10;
   }
 
@@ -565,44 +703,48 @@ function calculateCompatibility() {
 
   if (has('sauce', 'tomato') && has('cheese', 'mozzarella') && has('veggies', 'basil')) {
     score += 14;
-    notes.push('идеальная итальянская база Маргариты');
+    notes.push('безупречная итальянская база');
+  }
+  if (has('veggies', 'pear') && has('cheese', 'dorblu')) {
+    score += 16;
+    notes.push('ресторанный дуэт карамельной груши и сыра Дорблю');
   }
   if (has('veggies', 'pineapple') && (has('meat', 'chicken') || has('meat', 'ham'))) {
     score += 12;
     notes.push('сладкий ананас отлично сбалансировал нежное мясо');
   }
-  if (has('veggies', 'pineapple') && has('meat', 'shrimp')) {
+  if ((has('veggies', 'pineapple') || has('veggies', 'pear')) && (has('meat', 'shrimp') || has('meat', 'salmon'))) {
     score -= 22;
-    notes.push('креветки с ананасом и расплавленным сыром — крайне спорный эксперимент');
+    notes.push('сладкие фрукты с рыбой или креветками под сыром — слишком экстремально');
   }
-  if (has('meat', 'shrimp') && (has('sauce', 'creamy') || has('sauce', 'pesto'))) {
+  if ((has('meat', 'shrimp') || has('meat', 'salmon')) && (has('sauce', 'creamy') || has('sauce', 'pesto'))) {
     score += 14;
-    notes.push('морепродукты великолепно раскрылись в этом соусе');
+    notes.push('морепродукты идеально раскрылись в нежном соусе');
   }
-  if (has('meat', 'shrimp') && has('sauce', 'bbq')) {
+  if ((has('meat', 'shrimp') || has('meat', 'salmon')) && has('sauce', 'bbq')) {
     score -= 18;
-    notes.push('тяжелый соус барбекю заглушил нежный вкус креветок');
+    notes.push('дымный соус барбекю перебил вкус морепродуктов');
+  }
+  if (has('sauce', 'truffle') && (has('veggies', 'mushrooms') || has('finish', 'truffle_oil'))) {
+    score += 13;
+    notes.push('глубокий трюфельно-грибной букет');
   }
   if (has('sauce', 'bbq') && (has('meat', 'bacon') || has('meat', 'beef') || has('meat', 'chicken'))) {
     score += 12;
     notes.push('насыщенное мясное комбо в стиле барбекю');
   }
-  if (has('sauce', 'creamy') && has('veggies', 'mushrooms')) {
-    score += 10;
-    notes.push('грибы со сливочным соусом — беспроигрышная нежность');
+  if (has('dough', 'black') && (has('meat', 'shrimp') || has('meat', 'salmon'))) {
+    score += 9;
+    notes.push('черное тесто с морепродуктами выглядит как хит шефа');
   }
-  if (has('cheese', 'dorblu') && has('veggies', 'pineapple')) {
-    score += 10;
-    notes.push('смелый контраст голубого сыра и сладкого фрукта');
-  }
-  if (has('dough', 'black') && has('meat', 'shrimp')) {
+  if (has('finish', 'arugula') && (has('meat', 'ham') || has('meat', 'salmon'))) {
     score += 8;
-    notes.push('черное тесто с морепродуктами выглядит и звучит как ресторанный хит');
+    notes.push('свежая руккола добавила нужную горчинку');
   }
-  if (has('baking', 'wood')) score += 5;
+  if (has('baking', 'wood')) score += 4;
 
   score = Math.max(12, Math.min(99, score));
-  if (score >= 95 && totalToppings >= 3 && totalToppings <= 6) score = 98;
+  if (score >= 95 && totalToppings >= 4 && totalToppings <= 8) score = 98;
 
   return { score, notes };
 }
@@ -653,10 +795,11 @@ function showResult() {
     <strong>Ваш рецепт:</strong><br>
     • Тесто и форма: ${getNames(0, state.dough)}, ${getNames(1, state.shape).toLowerCase()}<br>
     • Соус: ${getNames(2, state.sauce)}<br>
-    • Мясо: ${getNames(3, state.meat)}<br>
+    • Мясо/рыба: ${getNames(3, state.meat)}<br>
     • Сыр: ${getNames(4, state.cheese)}<br>
-    • Добавки: ${getNames(5, state.veggies)}<br>
-    • Запекание: ${getNames(6, state.baking)}
+    • Овощи/фрукты: ${getNames(5, state.veggies)}<br>
+    • Запекание: ${getNames(6, state.baking)}<br>
+    • Финиш и нарезка: ${getNames(7, state.finish)}; ${getNames(8, state.cut).toLowerCase()}
   `;
 }
 
