@@ -11,14 +11,20 @@
   <!-- Стартовый экран -->
   <div id="start-screen">
     <div class="logo-title">PIZZA ALCHEMIST</div>
-    <div class="logo-subtitle">Создай идеальное сочетание вкусов и узнай честную оценку шефа</div>
-    <button class="btn-play" id="btn-start">ИГРАТЬ</button>
+    <div class="logo-subtitle">Создай идеальное сочетание вкусов, выполняй заказы гостей и собирай книгу рецептов</div>
+
+    <div class="start-actions">
+      <button type="button" class="btn-play" id="btn-free-mode">СВОБОДНЫЙ РЕЖИМ</button>
+      <button type="button" class="btn-order-mode" id="btn-order-mode">ЗАКАЗ ОТ ГОСТЯ</button>
+    </div>
+
+    <button type="button" class="btn-recipe-book" id="btn-recipe-book">📖 Книга лучших рецептов</button>
   </div>
 
   <!-- Игровой экран -->
   <div id="game-container">
     <div class="pizza-stage">
-      <button class="music-control" id="btn-music">🎵 Музыка: Вкл</button>
+      <button type="button" class="music-control" id="btn-music">🎵 Музыка: Вкл</button>
       <div class="canvas-wrapper" id="canvas-wrapper">
         <div class="oven-glow" id="oven-glow"></div>
         <canvas id="pizza-canvas" width="460" height="460"></canvas>
@@ -36,8 +42,8 @@
       <div class="options-grid" id="options-grid"></div>
 
       <div class="nav-buttons">
-        <button class="btn btn-prev" id="btn-prev">← Назад</button>
-        <button class="btn btn-next" id="btn-next">Далее →</button>
+        <button type="button" class="btn btn-prev" id="btn-prev">← Назад</button>
+        <button type="button" class="btn btn-next" id="btn-next">Далее →</button>
       </div>
     </div>
   </div>
@@ -49,10 +55,10 @@
         <span class="score-value" id="score-value">0%</span>
         <span class="score-label">Сочетаемость</span>
       </div>
-      <h2 class="verdict-title" id="verdict-title">Вердикт шефа</h2>
+      <h2 class="verdict-title" id="verdict-title">Вердикт</h2>
       <p class="verdict-text" id="verdict-text"></p>
       <div class="recipe-summary" id="recipe-summary"></div>
-      <button class="btn btn-next" onclick="location.reload()">Приготовить заново</button>
+      <button type="button" class="btn btn-next" onclick="location.reload()">В главное меню</button>
     </div>
   </div>
 
