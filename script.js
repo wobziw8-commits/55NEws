@@ -573,6 +573,7 @@ function renderLoop(now) {
 
   requestAnimationFrame(renderLoop);
 }
+
 // ================= ИНТЕРФЕЙС И ЛОГИКА ШАГОВ =================
 const progressBar = document.getElementById('progress-bar');
 const stepCounter = document.getElementById('step-counter');
@@ -582,7 +583,7 @@ const optionsGrid = document.getElementById('options-grid');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
 
-function renderStep() {
+function renderStep(resetScroll = false) {
   const step = STEPS[state.stepIndex];
 
   progressBar.innerHTML = STEPS.map((_, idx) =>
@@ -616,7 +617,9 @@ function renderStep() {
   btnPrev.disabled = state.stepIndex === 0;
   btnNext.textContent = state.stepIndex === STEPS.length - 1 ? 'Узнать результат ✨' : 'Далее →';
 
-  document.querySelector('.controls-panel').scrollTop = 0;
+  if (resetScroll) {
+    document.querySelector('.controls-panel').scrollTop = 0;
+  }
 }
 
 function handleSelect(step, opt) {
@@ -650,13 +653,13 @@ function handleSelect(step, opt) {
     }
   }
 
-  renderStep();
+  renderStep(false);
 }
 
 btnPrev.addEventListener('click', () => {
   if (state.stepIndex > 0) {
     state.stepIndex--;
-    renderStep();
+    renderStep(true);
   }
 });
 
@@ -672,7 +675,7 @@ btnNext.addEventListener('click', () => {
 
   if (state.stepIndex < STEPS.length - 1) {
     state.stepIndex++;
-    renderStep();
+    renderStep(true);
   } else {
     showResult();
   }
@@ -813,7 +816,7 @@ document.getElementById('btn-start').addEventListener('click', () => {
     document.getElementById('canvas-wrapper').classList.add('appear');
   }, 250);
 
-  renderStep();
+  renderStep(true);
   requestAnimationFrame(renderLoop);
 });
 
