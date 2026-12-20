@@ -1,67 +1,134 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Мастер Пиццы — Кулинарный Конструктор</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TheCall — Служба спасения</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Подключение библиотеки Supabase -->
+    <script src="https://jsdelivr.net"></script>
 </head>
 <body>
+    <div id="danger-overlay"></div>
+    <div id="police-lights"></div>
+    <div class="scanlines"></div>
 
-  <!-- Стартовый экран -->
-  <div id="start-screen">
-    <div class="logo-title">PIZZA ALCHEMIST</div>
-    <div class="logo-subtitle">Создай идеальное сочетание вкусов, выполняй заказы гостей и собирай книгу рецептов</div>
-
-    <div class="start-actions">
-      <button type="button" class="btn-play" id="btn-free-mode">СВОБОДНЫЙ РЕЖИМ</button>
-      <button type="button" class="btn-order-mode" id="btn-order-mode">ЗАКАЗ ОТ ГОСТЯ</button>
+    <!-- Силуэт похитителя на фоне -->
+    <div id="kidnapper-silhouette">
+        <svg viewBox="0 0 200 300" fill="none" xmlns="http://w3.org">
+            <path d="M20 300 C20 210, 50 180, 100 180 C150 180, 180 210, 180 300 Z" fill="#050507"/>
+            <ellipse cx="100" cy="110" rx="45" ry="58" fill="#0d0d12" stroke="#222" stroke-width="2"/>
+            <path d="M65 95 Q100 85 135 95 L130 145 Q100 165 70 145 Z" fill="#181820"/>
+            <circle cx="83" cy="108" r="5" fill="#d90429" class="eye-glow"/>
+            <circle cx="117" cy="108" r="5" fill="#d90429" class="eye-glow"/>
+            <path d="M150 220 L175 150 L185 155 L165 230 Z" fill="#050507"/>
+            <path d="M178 150 L195 85 L186 153 Z" fill="#888"/>
+        </svg>
     </div>
 
-    <button type="button" class="btn-recipe-book" id="btn-recipe-book">📖 Книга лучших рецептов</button>
-  </div>
-
-  <!-- Игровой экран -->
-  <div id="game-container">
-    <div class="pizza-stage">
-      <button type="button" class="music-control" id="btn-music">🎵 Музыка: Вкл</button>
-      <div class="canvas-wrapper" id="canvas-wrapper">
-        <div class="oven-glow" id="oven-glow"></div>
-        <canvas id="pizza-canvas" width="460" height="460"></canvas>
-      </div>
+    <!-- Стартовый экран и выбор режима -->
+    <div id="intro-screen" class="screen active">
+        <div class="content-box">
+            <div class="game-logo">
+                <svg width="95" height="95" viewBox="0 0 120 120" fill="none" xmlns="http://w3.org">
+                    <g transform="rotate(-35 60 60)">
+                        <rect x="54" y="8" width="12" height="32" rx="2" fill="#3a2618" stroke="#555" stroke-width="1.5"/>
+                        <path d="M52 40 L68 40 L68 105 C68 112, 52 115, 52 100 Z" fill="#b0b5bd"/>
+                    </g>
+                    <path d="M32 35 C32 20, 88 20, 88 35 L84 82 C84 98, 36 98, 36 82 Z" fill="#181820" stroke="#d90429" stroke-width="2.5"/>
+                    <ellipse cx="48" cy="52" rx="7" ry="4" fill="#050507"/>
+                    <ellipse cx="72" cy="52" rx="7" ry="4" fill="#050507"/>
+                    <circle cx="48" cy="52" r="2" fill="#d90429"/>
+                    <circle cx="72" cy="52" r="2" fill="#d90429"/>
+                    <path d="M50 76 Q60 72 70 76" stroke="#444" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h1>TheCall</h1>
+            <p class="story-text">
+                Вы привязаны к стулу в темной комнате. Напротив стоит человек в маске с ножом. Вы убедили его, что умираете от голода, и набрали <strong>службу спасения</strong> под видом заказа пиццы.
+            </p>
+            <div class="mode-buttons">
+                <button id="solo-btn" class="btn">1 Игрок (Против ИИ)</button>
+                <button id="create-room-btn" class="btn btn-accent">Создать комнату (Для двоих)</button>
+                <div class="join-box">
+                    <input type="text" id="room-code-input" maxlength="4" placeholder="КОД (4 цифры)">
+                    <button id="join-room-btn" class="btn">Войти</button>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="controls-panel">
-      <div class="progress-bar" id="progress-bar"></div>
-      <div class="step-header">
-        <div class="step-counter" id="step-counter">Шаг 1 из 9</div>
-        <h2 class="step-title" id="step-title">Выбор теста</h2>
-        <p class="step-hint" id="step-hint">Выберите основу для вашей будущей пиццы</p>
-      </div>
-
-      <div class="options-grid" id="options-grid"></div>
-
-      <div class="nav-buttons">
-        <button type="button" class="btn btn-prev" id="btn-prev">← Назад</button>
-        <button type="button" class="btn btn-next" id="btn-next">Далее →</button>
-      </div>
+        <!-- Экран ожидания второго игрока -->
+    <div id="lobby-screen" class="screen">
+        <div class="content-box">
+            <h2>Ожидание соперника</h2>
+            <p class="story-text" style="text-align: center;">
+                Передайте этот код другу. Игра начнется автоматически, как только он подключится:
+            </p>
+            <div id="display-room-code" class="room-code-big">0000</div>
+            <div class="lobby-status">
+                <span class="rec-dot"></span> Проверка подключения каждые 3 сек...
+            </div>
+            <button id="cancel-lobby-btn" class="btn">Отмена</button>
+        </div>
     </div>
-  </div>
 
-  <!-- Окно результата -->
-  <div id="result-overlay">
-    <div class="result-card">
-      <div class="score-circle" id="score-circle">
-        <span class="score-value" id="score-value">0%</span>
-        <span class="score-label">Сочетаемость</span>
-      </div>
-      <h2 class="verdict-title" id="verdict-title">Вердикт</h2>
-      <p class="verdict-text" id="verdict-text"></p>
-      <div class="recipe-summary" id="recipe-summary"></div>
-      <button type="button" class="btn btn-next" onclick="location.reload()">В главное меню</button>
+    <!-- Основной игровой экран -->
+    <div id="game-screen" class="screen">
+        <div class="role-banner" id="role-banner">ВАША РОЛЬ: ЗАЛОЖНИК</div>
+
+        <div class="hud">
+            <div class="bar-container">
+                <div class="bar-label">
+                    <span>Подозрение похитителя</span>
+                    <span id="suspicion-val">0%</span>
+                </div>
+                <div class="progress-bg">
+                    <div id="suspicion-bar" class="progress-fill red"></div>
+                </div>
+            </div>
+
+            <div class="bar-container">
+                <div class="bar-label">
+                    <span>Понимание службы спасения</span>
+                    <span id="understanding-val">0%</span>
+                </div>
+                <div class="progress-bg">
+                    <div id="understanding-bar" class="progress-fill blue"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="call-status">
+            <div class="status-left">
+                <span class="rec-dot"></span> ВЫЗОВ: Служба спасения (Шаг <span id="step-counter">1</span>/20)
+            </div>
+            <div class="timer-box">Осталось: <span id="timer-val">20</span>с</div>
+        </div>
+
+        <div class="dialogue-box">
+            <div id="kidnapper-action" class="action-note">Похититель прислушивается...</div>
+            <div class="operator-header">
+                <span id="voice-indicator" class="voice-wave">🔊 Служба спасения на линии...</span>
+            </div>
+            <div id="operator-text" class="operator-msg">«Служба спасения. Что у вас случилось?»</div>
+        </div>
+
+        <!-- Панель кнопок (динамически меняется для Заложника и Похитителя) -->
+        <div id="choices-container" class="choices"></div>
     </div>
-  </div>
 
-  <script src="script.js"></script>
+    <!-- Экран концовки -->
+    <div id="end-screen" class="screen">
+        <div class="content-box">
+            <div id="end-badge" class="end-badge">ФИНАЛ</div>
+            <h1 id="end-title">Конец игры</h1>
+            <p id="end-desc" class="story-text"></p>
+            <button id="restart-btn" class="btn">В главное меню</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    
 </body>
 </html>
