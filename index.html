@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TheCall — Служба спасения</title>
     <link rel="stylesheet" href="style.css">
-    <!-- Подключение библиотеки Supabase -->
 </head>
 <body>
     <div id="danger-overlay"></div>
@@ -44,11 +43,12 @@
             </div>
             <h1>TheCall</h1>
             <p class="story-text">
-                Вы привязаны к стулу в темной комнате. Напротив стоит человек в маске с ножом. Вы убедили его, что умираете от голода, и набрали <strong>службу спасения</strong> под видом заказа пиццы.
+                Вы привязаны к стулу в темной комнате. Напротив стоит человек в маске с ножом. Вы набрали <strong>службу спасения</strong> под видом заказа пиццы.
             </p>
             <div class="mode-buttons">
-                <button id="solo-btn" class="btn">1 Игрок (Против ИИ)</button>
-                <button id="create-room-btn" class="btn btn-accent">Создать комнату (Для двоих)</button>
+                <button id="solo-btn" class="btn">1 Игрок (Одиночный)</button>
+                <div class="divider-text">— РЕЖИМ «ДВОЙНАЯ СВЯЗЬ» (ДЛЯ ДВОИХ) —</div>
+                <button id="create-room-btn" class="btn btn-accent">Создать комнату</button>
                 <div class="join-box">
                     <input type="text" id="room-code-input" maxlength="4" placeholder="КОД (4 цифры)">
                     <button id="join-room-btn" class="btn">Войти</button>
@@ -56,17 +56,19 @@
             </div>
         </div>
     </div>
-
-        <!-- Экран ожидания второго игрока -->
+    <!-- Экран ожидания напарника -->
     <div id="lobby-screen" class="screen">
         <div class="content-box">
-            <h2>Ожидание соперника</h2>
+            <h2>Двойная Связь</h2>
             <p class="story-text" style="text-align: center;">
-                Передайте этот код другу. Игра начнется автоматически, как только он подключится:
+                Передайте этот код напарнику. Игра начнется автоматически, как только он войдет:
             </p>
             <div id="display-room-code" class="room-code-big">0000</div>
+            <div class="rule-warning">
+                ⚠️ Рекомендуется играть в разных комнатах или без подсказок вслух: если вы выберете разные ответы, подозрение вырастет на <strong>+25%</strong>!
+            </div>
             <div class="lobby-status">
-                <span class="rec-dot"></span> Проверка подключения каждые 3 сек...
+                <span class="rec-dot"></span> Ожидание напарника (проверка каждые 3 сек)...
             </div>
             <button id="cancel-lobby-btn" class="btn">Отмена</button>
         </div>
@@ -74,7 +76,7 @@
 
     <!-- Основной игровой экран -->
     <div id="game-screen" class="screen">
-        <div class="role-banner" id="role-banner">ВАША РОЛЬ: ЗАЛОЖНИК</div>
+        <div class="role-banner" id="role-banner">РЕЖИМ: ОДИНОЧНАЯ ИГРА</div>
 
         <div class="hud">
             <div class="bar-container">
@@ -105,7 +107,7 @@
             <div class="timer-box">Осталось: <span id="timer-val">20</span>с</div>
         </div>
 
-        <div class="dialogue-box">
+        <div class="dialogue-box" id="dialogue-box">
             <div id="kidnapper-action" class="action-note">Похититель прислушивается...</div>
             <div class="operator-header">
                 <span id="voice-indicator" class="voice-wave">🔊 Служба спасения на линии...</span>
@@ -113,7 +115,10 @@
             <div id="operator-text" class="operator-msg">«Служба спасения. Что у вас случилось?»</div>
         </div>
 
-        <!-- Панель кнопок (динамически меняется для Заложника и Похитителя) -->
+        <!-- Статус синхронизации в режиме Двойная Связь -->
+        <div id="sync-status" class="sync-status"></div>
+
+        <!-- Варианты ответов -->
         <div id="choices-container" class="choices"></div>
     </div>
 
@@ -128,7 +133,6 @@
     </div>
 
     <script src="supabase.js"></script>
-<script src="script.js"></script>
-    
+    <script src="script.js"></script>
 </body>
 </html>

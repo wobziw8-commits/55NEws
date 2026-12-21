@@ -180,209 +180,211 @@ class SoundEngine {
 
 const sound = new SoundEngine();
 
-// --- СЦЕНАРИЙ ИГРЫ (20 ШАГОВ) ---
+// --- СЦЕНАРИЙ ИГРЫ (ШАГИ 1 - 10) ---
 const steps = new Array(
     {
         operator: "«Служба спасения. Что у вас случилось?»",
         action: "Похититель наклоняется ближе к телефону, слушая гудки и ответ.",
         options: new Array(
-            { text: "Здравствуйте! Я хочу заказать большую пиццу пепперони.", sus: 0, und: 5 },
-            { text: "Помогите, меня похитили! Быстрее!", sus: 100, und: 10 },
-            { text: "Алло, это доставка еды? Мне очень нужно поесть.", sus: 5, und: 5 }
+            { id: 0, text: "Здравствуйте! Я хочу заказать большую пиццу пепперони.", sus: 0, und: 5 },
+            { id: 1, text: "Помогите, меня похитили! Быстрее!", sus: 100, und: 10 },
+            { id: 2, text: "Алло, это доставка еды? Мне очень нужно поесть.", sus: 5, und: 5 }
         )
     },
     {
         operator: "«Мэм или Сэр, вы позвонили в службу спасения. Вы понимаете, куда набрали?»",
         action: "Похититель хмурится, услышав вопросительный тон в трубке.",
         options: new Array(
-            { text: "Да, я всё прекрасно понимаю. Мне нужна доставка прямо сейчас.", sus: 5, und: 10 },
-            { text: "Ой, простите, я ошибся номером!", sus: 40, und: -10 },
-            { text: "Нет, я звоню в пиццерию, не перебивайте меня.", sus: 15, und: 0 }
+            { id: 0, text: "Да, я всё прекрасно понимаю. Мне нужна доставка прямо сейчас.", sus: 5, und: 10 },
+            { id: 1, text: "Ой, простите, я ошибся номером!", sus: 40, und: -10 },
+            { id: 2, text: "Нет, я звоню в пиццерию, не перебивайте меня.", sus: 15, und: 0 }
         )
     },
     {
         operator: "«Я вас понял. Вы не можете говорить открыто? Вам угрожают?»",
         action: "Похититель крутит нож в руке и смотрит вам прямо в глаза.",
         options: new Array(
-            { text: "Да, именно так. Сделайте всё максимально остро, как я люблю.", sus: 5, und: 10 },
-            { text: "Да, он стоит прямо передо мной с ножом!", sus: 100, und: 20 },
-            { text: "Просто примите заказ, я умираю с голоду.", sus: 0, und: 5 }
+            { id: 0, text: "Да, именно так. Сделайте всё максимально остро, как я люблю.", sus: 5, und: 10 },
+            { id: 1, text: "Да, он стоит прямо передо мной с ножом!", sus: 100, und: 20 },
+            { id: 2, text: "Просто примите заказ, я умираю с голоду.", sus: 0, und: 5 }
         )
     },
     {
         operator: "«Хорошо, я понял ситуацию. Вы ранены? Вам нужна скорая помощь?»",
         action: "В комнате повисла мертвая тишина. Слышно только ваше дыхание.",
         options: new Array(
-            { text: "Нет, со здоровьем всё в порядке, просто добавьте побольше сыра.", sus: 0, und: 10 },
-            { text: "У меня связаны руки, но крови нет.", sus: 100, und: 15 },
-            { text: "Никаких врачей, только курьера и как можно быстрее.", sus: 10, und: 5 }
+            { id: 0, text: "Нет, со здоровьем всё в порядке, просто добавьте побольше сыра.", sus: 0, und: 10 },
+            { id: 1, text: "У меня связаны руки, но крови нет.", sus: 100, und: 15 },
+            { id: 2, text: "Никаких врачей, только курьера и как можно быстрее.", sus: 10, und: 5 }
         )
     },
     {
         operator: "«Сколько человек находится рядом с вами? Назовите количество как число пицц.»",
         action: "Похититель делает шаг к столу. Ему не нравится, что разговор затягивается.",
         options: new Array(
-            { text: "Мне нужна одна большая пицца. Только одна.", sus: 0, und: 10 },
-            { text: "Он здесь один, но он очень большой.", sus: 85, und: 15 },
-            { text: "Давайте три пиццы, чтобы наверняка.", sus: 20, und: -5 }
+            { id: 0, text: "Мне нужна одна большая пицца. Только одна.", sus: 0, und: 10 },
+            { id: 1, text: "Он здесь один, но он очень большой.", sus: 85, und: 15 },
+            { id: 2, text: "Давайте три пиццы, чтобы наверняка.", sus: 20, und: -5 }
         )
     },
     {
         operator: "«Принято, один человек. У него есть огнестрельное или холодное оружие?»",
         action: "Похититель резким движением перехватывает нож и прикладывает к спинке вашего стула.",
         options: new Array(
-            { text: "Только не режьте её слишком мелко, я не люблю острые ножи.", sus: 5, und: 10 },
-            { text: "Обязательно положите в коробку пластиковый нож.", sus: 15, und: 5 },
-            { text: "У него тесак, стрелять он не будет.", sus: 100, und: 10 }
+            { id: 0, text: "Только не режьте её слишком мелко, я не люблю острые ножи.", sus: 5, und: 10 },
+            { id: 1, text: "Обязательно положите в коробку пластиковый нож.", sus: 15, und: 5 },
+            { id: 2, text: "У него тесак, стрелять он не будет.", sus: 100, und: 10 }
         )
     },
     {
         operator: "«Понял, холодное оружие. Нам нужно установить ваше местоположение. Вы знаете адрес?»",
         action: "Похититель смотрит на экран телефона, проверяя, не включили ли вы геолокацию.",
         options: new Array(
-            { text: "Да, конечно. Записывайте адрес доставки.", sus: 0, und: 5 },
-            { text: "Я не знаю, куда он меня привез, тут темно!", sus: 100, und: 5 },
-            { text: "Посмотрите по моему номеру телефона, я постоянный клиент.", sus: 25, und: 0 }
+            { id: 0, text: "Да, конечно. Записывайте адрес доставки.", sus: 0, und: 5 },
+            { id: 1, text: "Я не знаю, куда он меня привез, тут темно!", sus: 100, und: 5 },
+            { id: 2, text: "Посмотрите по моему номеру телефона, я постоянный клиент.", sus: 25, und: 0 }
         )
     },
     {
         operator: "«Я слушаю. Назовите улицу и номер дома.»",
         action: "Вы вспоминаете табличку на углу дома, которую мельком видели из окна машины.",
         options: new Array(
-            { text: "Улица Лесная, дом 42. Подъезд со двора.", sus: 5, und: 15, addr: true },
-            { text: "Улица Лесная, дом 42. Приезжайте с мигалками!", sus: 100, und: 20, addr: true },
-            { text: "Привезите к центральному парку, я выйду.", sus: 35, und: -15, addr: false }
+            { id: 0, text: "Улица Лесная, дом 42. Подъезд со двора.", sus: 5, und: 15, addr: true },
+            { id: 1, text: "Улица Лесная, дом 42. Приезжайте с мигалками!", sus: 100, und: 20, addr: true },
+            { id: 2, text: "Привезите к центральному парку, я выйду.", sus: 35, und: -15, addr: false }
         )
     },
     {
         operator: "«Принято. Какой этаж и номер квартиры? Скажите как время доставки.»",
         action: "Похититель шипит: «Быстрее заказывай, хватит болтать!»",
         options: new Array(
-            { text: "Буду ждать ровно через 3 часа, 15 минут. То есть в 3:15.", sus: 10, und: 10 },
-            { text: "Третий этаж, пятнадцатая квартира, поспешите!", sus: 75, und: 15 },
-            { text: "Доставьте за 30 минут, иначе я не заплачу.", sus: 15, und: -5 }
+            { id: 0, text: "Буду ждать ровно через 3 часа, 15 минут. То есть в 3:15.", sus: 10, und: 10 },
+            { id: 1, text: "Третий этаж, пятнадцатая квартира, поспешите!", sus: 75, und: 15 },
+            { id: 2, text: "Доставьте за 30 минут, иначе я не заплачу.", sus: 15, und: -5 }
         )
     },
     {
         operator: "«Третий этаж, пятнадцатая квартира. Зафиксировал. Наряды уже готовятся к выезду.»",
         action: "Похититель подозрительно прищурился: «Почему так долго отвечают?»",
         options: new Array(
-            { text: "Отлично, спасибо, что так быстро оформили!", sus: 0, und: 5 },
-            { text: "Слава богу, я буду ждать вас у двери!", sus: 65, und: 10 },
-            { text: "Алло? Вы меня слышите? Связь пропадает.", sus: 15, und: 0 }
+            { id: 0, text: "Отлично, спасибо, что так быстро оформили!", sus: 0, und: 5 },
+            { id: 1, text: "Слава богу, я буду ждать вас у двери!", sus: 65, und: 10 },
+            { id: 2, text: "Алло? Вы меня слышите? Связь пропадает.", sus: 15, und: 0 }
         )
     },
-    {
+
+        {
         operator: "«Опишите внешность подозреваемого. Высокий? В маске? Скажите как ингредиенты.»",
         action: "Похититель начинает нервно расхаживать по комнате.",
         options: new Array(
-            { text: "Главное — без грибов и оливок, пусть будет всё черное и закрытое.", sus: 10, und: 10 },
-            { text: "Он высокий и в черной маске!", sus: 100, und: 15 },
-            { text: "Обычная классическая пицца, ничего лишнего.", sus: 5, und: 0 }
+            { id: 0, text: "Главное — без грибов и оливок, пусть будет всё черное и закрытое.", sus: 10, und: 10 },
+            { id: 1, text: "Он высокий и в черной маске!", sus: 100, und: 15 },
+            { id: 2, text: "Обычная классическая пицца, ничего лишнего.", sus: 5, und: 0 }
         )
     },
     {
         operator: "«Понял, в черной маске. Какой у него голос или акцент? Скажите как соус.»",
         action: "Похититель остановился прямо за вашей спиной.",
         options: new Array(
-            { text: "Соус не нужен, я люблю сухую и грубую корочку.", sus: 5, und: 10 },
-            { text: "Добавьте двойной чесночный соус.", sus: 15, und: 0 },
-            { text: "Он хрипит и говорит с акцентом.", sus: 100, und: 10 }
+            { id: 0, text: "Соус не нужен, я люблю сухую и грубую корочку.", sus: 5, und: 10 },
+            { id: 1, text: "Добавьте двойной чесночный соус.", sus: 15, und: 0 },
+            { id: 2, text: "Он хрипит и говорит с акцентом.", sus: 100, und: 10 }
         )
     },
     {
         operator: "«Принято. Напитки будете заказывать? Если вам страшно — откажитесь.»",
         action: "Лезвие ножа холодно касается вашей шеи. Похититель проверяет вашу реакцию.",
         options: new Array(
-            { text: "Нет, пить я совсем не хочу, спасибо.", sus: 0, und: 5 },
-            { text: "Да, прихватите две бутылки колы.", sus: 20, und: -5 },
-            { text: "Пожалуйста, уберите это от меня!", sus: 100, und: 5 }
+            { id: 0, text: "Нет, пить я совсем не хочу, спасибо.", sus: 0, und: 5 },
+            { id: 1, text: "Да, прихватите две бутылки колы.", sus: 20, und: -5 },
+            { id: 2, text: "Пожалуйста, уберите это от меня!", sus: 100, und: 5 }
         )
     },
     {
         operator: "«Оплата наличными или картой? Если дверь заперта изнутри — скажите 'картой'.»",
         action: "Похититель смотрит на массивный замок входной двери.",
         options: new Array(
-            { text: "Оплата будет картой при получении.", sus: 0, und: 10 },
-            { text: "Наличными, у меня тут целая пачка.", sus: 25, und: -5 },
-            { text: "Дверь заперта на засов, выбивайте её!", sus: 100, und: 15 }
+            { id: 0, text: "Оплата будет картой при получении.", sus: 0, und: 10 },
+            { id: 1, text: "Наличными, у меня тут целая пачка.", sus: 25, und: -5 },
+            { id: 2, text: "Дверь заперта на засов, выбивайте её!", sus: 100, und: 15 }
         )
     },
     {
         operator: "«Дверь заперта, передал группе штурма. В доме есть собаки или сигнализация?»",
         action: "Похититель кладет руку на телефон, собираясь сбросить вызов.",
         options: new Array(
-            { text: "Нет, у нас тихо, звонок в дверь не работает, лучше стучите.", sus: 5, und: 10 },
-            { text: "Собак нет, можете заходить тихо.", sus: 80, und: 10 },
-            { text: "У меня аллергия на шерсть, надеюсь курьер без животных.", sus: 15, und: 5 }
+            { id: 0, text: "Нет, у нас тихо, звонок в дверь не работает, лучше стучите.", sus: 5, und: 10 },
+            { id: 1, text: "Собак нет, можете заходить тихо.", sus: 80, und: 10 },
+            { id: 2, text: "У меня аллергия на шерсть, надеюсь курьер без животных.", sus: 15, und: 5 }
         )
     },
     {
         operator: "«Понял, звонок не использовать. Машины уже в двух кварталах от вас.»",
         action: "Похититель рычит: «Хватит, вешай трубку! Заказ сделан!»",
         options: new Array(
-            { text: "Да-да, уже заканчиваю! Просто уточняю детали.", sus: 10, und: 5 },
-            { text: "Не кладите трубку, они уже едут!", sus: 100, und: 10 },
-            { text: "Продиктуйте номер моего заказа для проверки.", sus: 5, und: 5 }
+            { id: 0, text: "Да-да, уже заканчиваю! Просто уточняю детали.", sus: 10, und: 5 },
+            { id: 1, text: "Не кладите трубку, они уже едут!", sus: 100, und: 10 },
+            { id: 2, text: "Продиктуйте номер моего заказа для проверки.", sus: 5, und: 5 }
         )
     },
     {
         operator: "«Оставайтесь на линии, если можете. Как ваше имя, чтобы мы знали, кого спасать?»",
         action: "Похититель тянет палец к красной кнопке сброса на экране.",
         options: new Array(
-            { text: "Заказ на имя Алекс. Запишите, пожалуйста.", sus: 0, und: 10 },
-            { text: "Меня зовут Алекс, спасите меня!", sus: 100, und: 10 },
-            { text: "Имена не важны, просто привезите еду.", sus: 20, und: -5 }
+            { id: 0, text: "Заказ на имя Алекс. Запишите, пожалуйста.", sus: 0, und: 10 },
+            { id: 1, text: "Меня зовут Алекс, спасите меня!", sus: 100, und: 10 },
+            { id: 2, text: "Имена не важны, просто привезите еду.", sus: 20, und: -5 }
         )
     },
     {
         operator: "«Алекс, держитесь. Полиция подъезжает к дому без сирен. Вы слышите нас?»",
         action: "За окном мелькнул слабый отблеск синего маячка. Похититель замер.",
         options: new Array(
-            { text: "Да, я всё отлично слышу. Жду курьера с нетерпением.", sus: 5, und: 10 },
-            { text: "Что это там за окном мигает?!", sus: 70, und: 5 },
-            { text: "Алло? Вы еще там?", sus: 15, und: 0 }
+            { id: 0, text: "Да, я всё отлично слышу. Жду курьера с нетерпением.", sus: 5, und: 10 },
+            { id: 1, text: "Что это там за окном мигает?!", sus: 70, und: 5 },
+            { id: 2, text: "Алло? Вы еще там?", sus: 15, und: 0 }
         )
     },
     {
         operator: "«Спецназ поднимается на третий этаж. Отвлеките его на пару секунд!»",
         action: "Похититель резко оборачивается к окну, потом снова переводит взгляд на вас.",
         options: new Array(
-            { text: "Ой, чуть не забыл! Сдачу с пяти тысяч привезите, пожалуйста!", sus: 5, und: 10 },
-            { text: "Эй, посмотри, кажется там кто-то идет!", sus: 65, und: 5 },
-            { text: "Молча кивнуть и ждать.", sus: 25, und: 0 }
+            { id: 0, text: "Ой, чуть не забыл! Сдачу с пяти тысяч привезите, пожалуйста!", sus: 5, und: 10 },
+            { id: 1, text: "Эй, посмотри, кажется там кто-то идет!", sus: 65, und: 5 },
+            { id: 2, text: "Молча кивнуть и ждать.", sus: 25, und: 0 }
         )
     },
     {
         operator: "«Они у двери квартиры пятнадцать. Штурм через три... два... один...»",
         action: "За входной дверью раздаются тяжелые шаги. Похититель в панике смотрит на телефон!",
         options: new Array(
-            { text: "Спасибо за заказ! Всего доброго!", sus: 0, und: 15 },
-            { text: "Ложись на пол, это полиция!", sus: 90, und: 15 },
-            { text: "Бросить телефон на пол и опрокинуть стул.", sus: 15, und: 10, escape: true }
+            { id: 0, text: "Спасибо за заказ! Всего доброго!", sus: 0, und: 15 },
+            { id: 1, text: "Ложись на пол, это полиция!", sus: 90, und: 15 },
+            { id: 2, text: "Бросить телефон на пол и опрокинуть стул.", sus: 15, und: 10, escape: true }
         )
     }
 );
 
-// --- СЕТЕВОЙ ДВИЖОК SUPABASE (ДЛЯ ДВОИХ) ---
+// --- СЕТЕВОЙ ДВИЖОК «ДВОЙНАЯ СВЯЗЬ» (SUPABASE) ---
 let isMultiplayer = false;
-let playerRole = 'hostage'; // 'hostage' или 'kidnapper'
+let isHost = false;
 let roomCode = null;
 let roomChannel = null;
 let pingInterval = null;
-let nextStepTimeLimit = 20;
-let lastHostagePhrase = "Заложник молчит...";
+
+let myChoice = null;
+let partnerChoice = null;
 
 function saveSession() {
     if (isMultiplayer && roomCode) {
-        sessionStorage.setItem('thecall_session', JSON.stringify({
-            roomCode, playerRole, currentStep, suspicion, understanding, addressGiven
+        sessionStorage.setItem('thecall_double_session', JSON.stringify({
+            roomCode, isHost, currentStep, suspicion, understanding, addressGiven, escapeAttempted
         }));
     }
 }
 
 function clearSession() {
-    sessionStorage.removeItem('thecall_session');
+    sessionStorage.removeItem('thecall_double_session');
     clearInterval(pingInterval);
     if (roomChannel && supabaseClient) {
         supabaseClient.removeChannel(roomChannel);
@@ -390,23 +392,22 @@ function clearSession() {
     }
 }
 
-function connectToRoom(code, role, isReconnect = false) {
+function connectToRoom(code, hostFlag, isReconnect = false) {
     if (!supabaseClient) {
         alert("Вставь ключи SUPABASE_URL и SUPABASE_KEY в начало script.js!");
         return;
     }
     isMultiplayer = true;
     roomCode = code;
-    playerRole = role;
+    isHost = hostFlag;
     saveSession();
 
-    roomChannel = supabaseClient.channel(`room-${code}`, {
+    roomChannel = supabaseClient.channel(`double-call-${code}`, {
         config: { broadcast: { self: false } }
     });
 
     roomChannel
         .on('broadcast', { event: 'ping' }, () => {
-            // Если второй игрок зашел, отвечаем ему и запускаем игру у обоих
             if (document.getElementById('lobby-screen').classList.contains('active')) {
                 roomChannel.send({ type: 'broadcast', event: 'start_match', payload: {} });
                 beginMatch();
@@ -417,41 +418,28 @@ function connectToRoom(code, role, isReconnect = false) {
                 beginMatch();
             }
         })
-        .on('broadcast', { event: 'sync_state' }, ({ payload }) => {
+        .on('broadcast', { event: 'player_voted' }, ({ payload }) => {
+            if (payload.step === currentStep) {
+                partnerChoice = payload.choice;
+                evaluateDoubleChoice();
+            }
+        })
+        .on('broadcast', { event: 'round_result' }, ({ payload }) => {
             currentStep = payload.currentStep;
             suspicion = payload.suspicion;
             understanding = payload.understanding;
             addressGiven = payload.addressGiven;
-            lastHostagePhrase = payload.lastPhrase || lastHostagePhrase;
+            escapeAttempted = payload.escapeAttempted;
             saveSession();
-            updateUI();
-            renderStep();
-        })
-        .on('broadcast', { event: 'kidnapper_action' }, ({ payload }) => {
-            if (payload.type === 'scare') {
-                nextStepTimeLimit = 8; // Похититель урезал таймер заложнику
-                document.getElementById('kidnapper-action').textContent = "ПОХИТИТЕЛЬ ПРИСТАВИЛ НОЖ! Время на ответ урезано до 8 сек!";
-            } else if (payload.type === 'grab_phone') {
-                if (suspicion >= 60) {
-                    triggerEnding('death');
-                } else {
-                    // Блеф похитителя провалился
-                    understanding += 30;
-                    lastHostagePhrase = "Похититель попытался вырвать трубку, но поверил, что вы просто заказываете пиццу!";
-                    broadcastState();
-                    updateUI();
-                    renderStep();
-                }
-            }
+            showFeedbackAndNext(payload.matched);
         })
         .subscribe((status) => {
             if (status === 'SUBSCRIBED') {
                 if (isReconnect) {
                     beginMatch();
-                } else if (role === 'hostage') {
+                } else if (isHost) {
                     showScreen('lobby-screen');
                     document.getElementById('display-room-code').textContent = code;
-                    // Фоновый опрос каждые 3 секунды без перезагрузки вкладки
                     pingInterval = setInterval(() => {
                         roomChannel.send({ type: 'broadcast', event: 'ping', payload: {} });
                     }, 3000);
@@ -463,17 +451,75 @@ function connectToRoom(code, role, isReconnect = false) {
         });
 }
 
-function broadcastState() {
-    if (!isMultiplayer || !roomChannel) return;
-    saveSession();
-    roomChannel.send({
-        type: 'broadcast',
-        event: 'sync_state',
-        payload: {
-            currentStep, suspicion, understanding, addressGiven,
-            lastPhrase: lastHostagePhrase
+function evaluateDoubleChoice() {
+    const statusEl = document.getElementById('sync-status');
+
+    if (myChoice && !partnerChoice) {
+        statusEl.style.color = '#0096c7';
+        statusEl.textContent = "Ваш ответ принят. Ожидаем выбор напарника...";
+        return;
+    }
+
+    if (!myChoice && partnerChoice) {
+        statusEl.style.color = '#f4a261';
+        statusEl.textContent = "Напарник уже ответил! Поторопитесь с выбором!";
+        return;
+    }
+
+    if (myChoice && partnerChoice && isHost) {
+        clearInterval(stepTimer);
+        const isMatched = (myChoice.id !== -1) && (myChoice.id === partnerChoice.id);
+
+        if (isMatched) {
+            if (myChoice.addr) addressGiven = true;
+            if (myChoice.escape) escapeAttempted = true;
+            suspicion += myChoice.sus;
+            understanding += myChoice.und;
+        } else {
+            suspicion += 25;
         }
-    });
+
+        currentStep++;
+        saveSession();
+
+        roomChannel.send({
+            type: 'broadcast',
+            event: 'round_result',
+            payload: {
+                matched: isMatched,
+                currentStep,
+                suspicion,
+                understanding,
+                addressGiven,
+                escapeAttempted
+            }
+        });
+
+        showFeedbackAndNext(isMatched);
+    }
+}
+
+function showFeedbackAndNext(isMatched) {
+    clearInterval(stepTimer);
+    const statusEl = document.getElementById('sync-status');
+    const dialogueBox = document.getElementById('dialogue-box');
+
+    if (isMatched) {
+        statusEl.style.color = '#2a9d8f';
+        statusEl.textContent = "✓ ВЫБОР СОВПАЛ! Вы с напарником сказали одно и то же.";
+        dialogueBox.style.borderLeftColor = '#2a9d8f';
+    } else {
+        statusEl.style.color = '#d90429';
+        statusEl.textContent = "✕ ОТВЕТЫ РАЗОШЛИСЬ! Подозрение похитителя +25%!";
+        dialogueBox.style.borderLeftColor = '#d90429';
+    }
+
+    updateUI();
+
+    setTimeout(() => {
+        dialogueBox.style.borderLeftColor = '#0077b6';
+        renderStep();
+    }, 1400);
 }
 
 // --- СОСТОЯНИЕ И УПРАВЛЕНИЕ ИГРОЙ ---
@@ -499,16 +545,16 @@ const kidnapperAction = document.getElementById('kidnapper-action');
 const operatorText = document.getElementById('operator-text');
 const choicesContainer = document.getElementById('choices-container');
 const roleBanner = document.getElementById('role-banner');
+const syncStatus = document.getElementById('sync-status');
 
 function showScreen(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
 }
 
-// Кнопки главного меню и лобби
 document.getElementById('solo-btn').addEventListener('click', () => {
     isMultiplayer = false;
-    playerRole = 'hostage';
+    isHost = true;
     resetVars();
     beginMatch();
 });
@@ -516,14 +562,14 @@ document.getElementById('solo-btn').addEventListener('click', () => {
 document.getElementById('create-room-btn').addEventListener('click', () => {
     resetVars();
     const code = Math.floor(1000 + Math.random() * 9000).toString();
-    connectToRoom(code, 'hostage', false);
+    connectToRoom(code, true, false);
 });
 
 document.getElementById('join-room-btn').addEventListener('click', () => {
     const code = document.getElementById('room-code-input').value.trim();
     if (code.length !== 4) { alert("Введите 4-значный код комнаты!"); return; }
     resetVars();
-    connectToRoom(code, 'kidnapper', false);
+    connectToRoom(code, false, false);
 });
 
 document.getElementById('cancel-lobby-btn').addEventListener('click', () => {
@@ -540,7 +586,7 @@ document.getElementById('restart-btn').addEventListener('click', () => {
 function resetVars() {
     currentStep = 0; suspicion = 0; understanding = 0;
     addressGiven = false; escapeAttempted = false;
-    nextStepTimeLimit = 20; lastHostagePhrase = "Разговор только начался...";
+    myChoice = null; partnerChoice = null;
 }
 
 function beginMatch() {
@@ -548,12 +594,10 @@ function beginMatch() {
     policeLights.classList.remove('active');
     showScreen('game-screen');
 
-    if (playerRole === 'kidnapper') {
-        roleBanner.textContent = "ВАША РОЛЬ: ПОХИТИТЕЛЬ (СЛЕДИТЕ ЗА ЗАЛОЖНИКОМ)";
-        roleBanner.classList.add('kidnapper');
+    if (isMultiplayer) {
+        roleBanner.textContent = `РЕЖИМ: ДВОЙНАЯ СВЯЗЬ (КОМНАТА ${roomCode}) — ВЫБЕРИТЕ ОДИН ОТВЕТ`;
     } else {
-        roleBanner.textContent = isMultiplayer ? "ВАША РОЛЬ: ЗАЛОЖНИК (ОБМАНИТЕ ДРУГА)" : "РЕЖИМ: ОДИНОЧНАЯ ИГРА";
-        roleBanner.classList.remove('kidnapper');
+        roleBanner.textContent = "РЕЖИМ: ОДИНОЧНАЯ ИГРА (1 ИГРОК)";
     }
 
     sound.startAtmosphere();
@@ -594,8 +638,7 @@ function shuffleArray(array) {
 
 function startStepTimer() {
     clearInterval(stepTimer);
-    timeLeft = nextStepTimeLimit;
-    nextStepTimeLimit = 20;
+    timeLeft = 20;
     timerVal.textContent = timeLeft;
     timerBox.classList.remove('urgent');
 
@@ -608,13 +651,19 @@ function startStepTimer() {
         }
         if (timeLeft <= 0) {
             clearInterval(stepTimer);
-            if (playerRole === 'hostage') handleChoice({ text: "(Молчание в трубку)", sus: 25, und: -5 });
+            if (!myChoice) {
+                handleChoice({ id: -1, text: "(Молчание)", sus: 25, und: -5 });
+            }
         }
     }, 1000);
 }
 
 function renderStep() {
     clearInterval(stepTimer);
+    myChoice = null;
+    partnerChoice = null;
+    syncStatus.textContent = "";
+
     if (suspicion >= 100) { triggerEnding('death'); return; }
     if (understanding >= 100) { triggerEnding(addressGiven ? 'saved' : 'wrong_address'); return; }
     if (currentStep >= steps.length) {
@@ -627,70 +676,47 @@ function renderStep() {
 
     const stepData = steps.at(currentStep);
     stepCounter.textContent = currentStep + 1;
+    kidnapperAction.textContent = stepData.action;
+    operatorText.textContent = stepData.operator;
+
+    sound.speakOperator(currentStep + 1);
+
     choicesContainer.innerHTML = '';
-
-    if (playerRole === 'hostage') {
-        kidnapperAction.textContent = stepData.action;
-        operatorText.textContent = stepData.operator;
-        sound.speakOperator(currentStep + 1);
-
-        shuffleArray(stepData.options).forEach(option => {
-            const btn = document.createElement('button');
-            btn.className = 'choice-btn';
-            btn.textContent = option.text;
-            btn.addEventListener('click', () => handleChoice(option));
-            choicesContainer.appendChild(btn);
-        });
-    } else {
-        // Интерфейс Похитителя (не слышит диспетчера, но видит слова заложника)
-        kidnapperAction.textContent = "Вы слушаете, что заложник говорит в трубку:";
-        operatorText.textContent = `Последняя фраза заложника: «${lastHostagePhrase}»`;
-
-        const btnScare = document.createElement('button');
-        btnScare.className = 'choice-btn';
-        btnScare.textContent = "🔪 Припугнуть ножом (Урезать время ответа до 8 сек)";
-        btnScare.onclick = () => {
-            roomChannel.send({ type: 'broadcast', event: 'kidnapper_action', payload: { type: 'scare' } });
-            btnScare.disabled = true;
-            btnScare.textContent = "🔪 Вы пригрозили ножом! Ждем ответа заложника...";
-        };
-
-        const btnGrab = document.createElement('button');
-        btnGrab.className = 'choice-btn';
-        btnGrab.style.borderColor = '#d90429';
-        btnGrab.textContent = "📵 Вырвать телефон! (Победа, если подозрение >= 60%, иначе штраф)";
-        btnGrab.onclick = () => {
-            roomChannel.send({ type: 'broadcast', event: 'kidnapper_action', payload: { type: 'grab_phone' } });
-            if (suspicion >= 60) triggerEnding('death');
-            else {
-                understanding += 30;
-                lastHostagePhrase = "Вы зря дернулись — он действительно говорил про пиццу!";
-                broadcastState();
-                updateUI();
-                renderStep();
-            }
-        };
-
-        choicesContainer.appendChild(btnScare);
-        choicesContainer.appendChild(btnGrab);
-    }
+    shuffleArray(stepData.options).forEach(option => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = option.text;
+        btn.addEventListener('click', () => handleChoice(option, btn));
+        choicesContainer.appendChild(btn);
+    });
 
     startStepTimer();
 }
 
-function handleChoice(option) {
-    clearInterval(stepTimer);
-    if (option.addr) addressGiven = true;
-    if (option.escape) escapeAttempted = true;
-    lastHostagePhrase = option.text;
+function handleChoice(option, clickedBtn = null) {
+    if (myChoice) return;
+    myChoice = option;
 
-    suspicion += option.sus;
-    understanding += option.und;
-    currentStep++;
+    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+    if (clickedBtn) clickedBtn.classList.add('selected');
 
-    if (isMultiplayer) broadcastState();
-    updateUI();
-    renderStep();
+    if (!isMultiplayer) {
+        clearInterval(stepTimer);
+        if (option.addr) addressGiven = true;
+        if (option.escape) escapeAttempted = true;
+        suspicion += option.sus;
+        understanding += option.und;
+        currentStep++;
+        updateUI();
+        renderStep();
+    } else {
+        roomChannel.send({
+            type: 'broadcast',
+            event: 'player_voted',
+            payload: { step: currentStep, choice: option }
+        });
+        evaluateDoubleChoice();
+    }
 }
 
 function triggerEnding(type) {
@@ -708,9 +734,9 @@ function triggerEnding(type) {
         sound.playPoliceSiren();
         policeLights.classList.add('active');
         endBadge.textContent = "КОНЦОВКА 1 ИЗ 4 — ИДЕАЛЬНОЕ СПАСЕНИЕ";
-        endTitle.textContent = "СПАСЕН";
+        endTitle.textContent = "СПАСЕНЫ";
         endTitle.style.color = "#0077b6";
-        endDesc.textContent = "Спецназ выбил дверь квартиры 15 на улице Лесной, 42. Похититель задержан на месте.";
+        endDesc.textContent = "Вы действовали идеально слаженно. Спецназ выбил дверь квартиры 15 на улице Лесной, 42. Похититель задержан.";
     } else if (type === 'wrong_address') {
         sound.playPoliceSiren();
         endBadge.textContent = "КОНЦОВКА 2 ИЗ 4 — ПРОМЕЖУТОЧНЫЙ ФИНАЛ";
@@ -728,21 +754,21 @@ function triggerEnding(type) {
         sound.playEvilLaugh();
         dangerOverlay.style.opacity = 0.95;
         endBadge.textContent = "КОНЦОВКА 4 ИЗ 4 — ПРОВАЛ";
-        endTitle.textContent = "ПОГИБ";
+        endTitle.textContent = "ПОГИБЛИ";
         endTitle.style.color = "#d90429";
-        endDesc.textContent = "Похититель раскусил ваш план и оборвал звонок. Игра окончена.";
+        endDesc.textContent = "Ваши слова разошлись, похититель раскусил обман и оборвал звонок. Игра окончена.";
     }
 }
 
-// Автоматическое возвращение в комнату при случайной перезагрузке (F5)
 window.addEventListener('DOMContentLoaded', () => {
-const saved = sessionStorage.getItem('thecall_session');
-if (saved) {
-const data = JSON.parse(saved);
-currentStep = data.currentStep || 0;
-suspicion = data.suspicion || 0;
-understanding = data.understanding || 0;
-addressGiven = data.addressGiven || false;
-connectToRoom(data.roomCode, data.playerRole, true);
-}
+    const saved = sessionStorage.getItem('thecall_double_session');
+    if (saved) {
+        const data = JSON.parse(saved);
+        currentStep = data.currentStep || 0;
+        suspicion = data.suspicion || 0;
+        understanding = data.understanding || 0;
+        addressGiven = data.addressGiven || false;
+        escapeAttempted = data.escapeAttempted || false;
+        connectToRoom(data.roomCode, data.isHost, true);
+    }
 });
