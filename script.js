@@ -6,45 +6,122 @@
   const PLAYER_ID_KEY = "who-was-who-current-player";
   const app = document.querySelector("#app");
   const toast = document.querySelector("#toast");
+  const connectionLabel = document.querySelector("#connection-label");
+  const roomCache = new Map();
+  const config = window.SUPABASE_CONFIG;
+  const hasSupabaseConfig = Boolean(
+    config
+    && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(config.url || "")
+    && typeof config.anonKey === "string"
+    && config.anonKey.startsWith("sb_publishable_")
+  );
   let screen = "home";
   let toastTimer;
+  let supabaseClient = null;
+  let backendUserId = null;
+  let backendStatus = hasSupabaseConfig ? "connecting" : "local";
+  let backendErrorText = "";
+  let roomSubscription = null;
 
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 
   const roomKey = (code) => STORAGE_PREFIX + code;
+  const cacheRoom = (room) => {
+    roomCache.set(room.code, room);
+    try {
+      localStorage.setItem(roomKey(room.code), JSON.stringify(room));
+    } catch (error) {
+      console.error("Не удалось сохранить локальный кеш комнаты:", error);
+    }
+  };
   const readRoom = (code) => {
+    if (roomCache.has(code)) return roomCache.get(code);
     try {
       const saved = localStorage.getItem(roomKey(code));
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const room = JSON.parse(saved);
+      roomCache.set(code, room);
+      return room;
     } catch (error) {
       console.error("Не удалось прочитать комнату:", error);
       return null;
     }
   };
-  const saveRoom = (room) => {
-    try {
-      localStorage.setItem(roomKey(room.code), JSON.stringify(room));
-    } catch (error) {
-      console.error("Не удалось сохранить комнату:", error);
-      showToast("Не получилось сохранить комнату в этом браузере.");
-    }
+  const fetchRoom = async (code) => {
+    if (backendStatus !== "online") return readRoom(code);
+    const { data, error } = await supabaseClient
+      .from("game_rooms")
+      .select("state")
+      .eq("code", code)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    cacheRoom(data.state);
+    return data.state;
   };
-  const updateRoom = (change) => {
+  const saveRemoteRoom = async (room, create) => {
+    const values = {
+      code: room.code,
+      state: room,
+      updated_at: new Date().toISOString()
+    };
+    const result = create
+      ? await supabaseClient.from("game_rooms").insert({
+        ...values,
+        member_ids: [backendUserId]
+      })
+      : await supabaseClient.from("game_rooms").update({
+        state: room,
+        updated_at: values.updated_at
+      }).eq("code", room.code);
+    if (result.error) throw result.error;
+    cacheRoom(room);
+  };
+  const friendlyBackendError = (error) => {
+    console.error("Ошибка Supabase:", error);
+    if (error && /anonymous sign-ins are disabled/i.test(error.message || "")) {
+      return "Включи Anonymous Sign-Ins: Supabase → Authentication → Sign In / Providers → Anonymous.";
+    }
+    if (error && (error.code === "42P01" || error.code === "PGRST205")) {
+      return "В Supabase не найдена таблица game_rooms. Выполни supabase-setup.sql в SQL Editor.";
+    }
+    if (error && error.code === "42501") {
+      return "Supabase запретил доступ. Проверь Anonymous Sign-Ins и политики из supabase-setup.sql.";
+    }
+    return `Ошибка Supabase: ${error && error.message ? error.message : "не удалось выполнить запрос"}`;
+  };
+  const updateConnectionLabel = () => {
+    if (!connectionLabel) return;
+    connectionLabel.textContent = backendStatus === "online"
+      ? "Онлайн через Supabase"
+      : backendStatus === "connecting"
+        ? "Подключаемся к Supabase…"
+        : backendStatus === "error"
+          ? "Нет подключения к Supabase"
+          : "Локальный режим";
+  };
+  const updateRoom = async (change) => {
     const code = sessionStorage.getItem(ROOM_CODE_KEY);
-    const room = code && readRoom(code);
-    if (!room) {
-      showToast("Комната не найдена. Создайте новую.");
-      screen = "home";
+    try {
+      const room = code && await fetchRoom(code);
+      if (!room) {
+        showToast("Комната не найдена. Создайте новую.");
+        screen = "home";
+        render();
+        return null;
+      }
+      change(room);
+      room.updatedAt = Date.now();
+      if (backendStatus === "online") await saveRemoteRoom(room, false);
+      else cacheRoom(room);
       render();
+      return room;
+    } catch (error) {
+      showToast(friendlyBackendError(error));
       return null;
     }
-    change(room);
-    room.updatedAt = Date.now();
-    saveRoom(room);
-    render();
-    return room;
   };
   const currentPlayerId = () => sessionStorage.getItem(PLAYER_ID_KEY);
   const playerById = (room, id) => room.players.find((player) => player.id === id);
@@ -57,6 +134,85 @@
       code = Array.from({ length: 6 }, () => characters[Math.floor(Math.random() * characters.length)]).join("");
     } while (readRoom(code));
     return code;
+  };
+
+  const subscribeToRoom = (code) => {
+    if (backendStatus !== "online") return;
+    if (roomSubscription) {
+      supabaseClient.removeChannel(roomSubscription);
+      roomSubscription = null;
+    }
+    roomSubscription = supabaseClient
+      .channel(`game-room-${code}-${backendUserId}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "game_rooms",
+        filter: `code=eq.${code}`
+      }, (payload) => {
+        if (payload.new && payload.new.state) {
+          cacheRoom(payload.new.state);
+          render();
+        }
+      })
+      .subscribe((status, error) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Не удалось подписаться на обновления комнаты:", error || status);
+          showToast("Не удалось включить онлайн-обновления комнаты.");
+        }
+      });
+  };
+
+  const initializeBackend = async () => {
+    if (!hasSupabaseConfig) {
+      updateConnectionLabel();
+      render();
+      return;
+    }
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      backendStatus = "error";
+      updateConnectionLabel();
+      showToast("Не загрузилась библиотека Supabase.");
+      render();
+      return;
+    }
+    try {
+      supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+      const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+      if (sessionError) throw sessionError;
+      let user = sessionData.session && sessionData.session.user;
+      if (!user) {
+        const { data, error } = await supabaseClient.auth.signInAnonymously();
+        if (error) throw error;
+        user = data.user;
+      }
+      if (!user || !user.id) throw new Error("Supabase не вернул идентификатор игрока.");
+      const { error: tableError } = await supabaseClient.from("game_rooms").select("code").limit(1);
+      if (tableError) throw tableError;
+      backendUserId = user.id;
+      backendStatus = "online";
+      updateConnectionLabel();
+
+      const code = sessionStorage.getItem(ROOM_CODE_KEY);
+      if (code) {
+        const room = await fetchRoom(code);
+        if (room && playerById(room, backendUserId)) {
+          sessionStorage.setItem(PLAYER_ID_KEY, backendUserId);
+          screen = "room";
+          subscribeToRoom(code);
+        } else {
+          sessionStorage.removeItem(ROOM_CODE_KEY);
+          sessionStorage.removeItem(PLAYER_ID_KEY);
+          showToast("Текущая комната недоступна для этого игрока.");
+        }
+      }
+    } catch (error) {
+      backendStatus = "error";
+      backendErrorText = friendlyBackendError(error);
+      updateConnectionLabel();
+      showToast(backendErrorText);
+    }
+    render();
   };
 
   function showToast(message) {
@@ -81,6 +237,11 @@
   function renderHome() {
     const savedCode = sessionStorage.getItem(ROOM_CODE_KEY);
     const room = savedCode && readRoom(savedCode);
+    const backendMessage = backendStatus === "online"
+      ? "Онлайн-комнаты доступны с любых устройств через Supabase."
+      : backendStatus === "error"
+        ? backendErrorText || "Supabase пока не подключился. Проверь настройки проекта и SQL-таблицу."
+        : "Локальный прототип: комнаты работают только в этом браузере.";
     app.innerHTML = `
       <section class="hero">
         <div>
@@ -92,7 +253,7 @@
             <button class="button button-secondary" data-action="join">Войти по коду</button>
           </div>
           ${room ? `<p class="field-hint" style="margin-top:17px">У вас есть комната <strong>${escapeHtml(room.code)}</strong> · <button class="text-button" data-action="resume">Продолжить игру</button></p>` : ""}
-          <p class="field-hint" style="margin-top:17px">Локальный прототип: комнаты работают в этом браузере. Онлайн-игра появится после подключения Firebase.</p>
+          <p class="field-hint" style="margin-top:17px">${backendMessage}</p>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="art-orbit"></div>
@@ -117,7 +278,11 @@
       </div>
       <form data-form="create">
         <div class="field"><label for="create-name">Твоё имя</label><input id="create-name" name="name" maxlength="24" autocomplete="nickname" placeholder="Например, Саша" required></div>
-        <div class="notice"><strong>Пока играем локально.</strong> Друзья могут войти по коду в другой вкладке этого браузера. Подключение игры между устройствами появится с Firebase.</div>
+        <div class="notice">${backendStatus === "online"
+          ? "<strong>Онлайн-комната.</strong> Друзья смогут войти по коду со своих телефонов."
+          : backendStatus === "error"
+            ? `<strong>Supabase не готов.</strong> ${escapeHtml(backendErrorText)}`
+            : "<strong>Локальный режим.</strong> Для игры с другого устройства сначала подключи Supabase и выполни supabase-setup.sql."}</div>
         <div class="panel-actions"><button class="button button-primary" type="submit">Создать комнату <span aria-hidden="true">↗</span></button><button class="text-button" type="button" data-action="home">Назад</button></div>
       </form>
     </section>`;
@@ -134,7 +299,11 @@
       <form data-form="join">
         <div class="field"><label for="join-code">Код комнаты</label><input id="join-code" name="code" maxlength="6" autocomplete="off" placeholder="Например, A3K9QF" required></div>
         <div class="field"><label for="join-name">Твоё имя</label><input id="join-name" name="name" maxlength="24" autocomplete="nickname" placeholder="Например, Саша" required></div>
-        <div class="notice">Код работает в этом браузере, пока Firebase не подключён. Чтобы добавить друзей к локальной игре, откройте ещё вкладки и войдите в ту же комнату.</div>
+        <div class="notice">${backendStatus === "online"
+          ? "Введи код комнаты, который прислал ведущий."
+          : backendStatus === "error"
+            ? `<strong>Supabase не готов.</strong> ${escapeHtml(backendErrorText)}`
+            : "Сейчас комнаты доступны только в этом браузере. Для входа с другого устройства подключи Supabase и выполни supabase-setup.sql."}</div>
         <div class="panel-actions"><button class="button button-primary" type="submit">Войти в комнату <span aria-hidden="true">↗</span></button><button class="text-button" type="button" data-action="home">Назад</button></div>
       </form>
     </section>`;
@@ -153,7 +322,9 @@
         </div>
         <div class="room-code">${escapeHtml(room.code)}<button type="button" data-action="copy-code" aria-label="Скопировать код">копировать</button></div>
       </div>
-      <div class="notice">Локальный режим · открыть эту комнату можно в других вкладках этого же браузера.</div>
+      <div class="notice">${backendStatus === "online"
+        ? "Онлайн-комната · отправь этот код друзьям, чтобы они вошли со своих устройств."
+        : "Локальный режим · открыть эту комнату можно в других вкладках этого же браузера."}</div>
       <div class="players-title"><span>Игроки</span><span>${room.players.length} / 10 · минимум 3</span></div>
       <div class="player-list">${room.players.map((player) => playerRow(player, room)).join("")}</div>
       <div class="panel-actions">
@@ -290,9 +461,13 @@
     return renderGame(room);
   }
 
-  function createRoom(name) {
+  async function createRoom(name) {
+    if (backendStatus === "connecting") return showToast("Подожди, подключаемся к Supabase.");
+    if (backendStatus === "error") return showToast("Supabase не подключён. Проверь настройки и перезагрузи страницу.");
     const code = makeRoomCode();
-    const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    const id = backendStatus === "online"
+      ? backendUserId
+      : crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     const room = {
       code,
       hostId: id,
@@ -304,27 +479,66 @@
       history: [],
       createdAt: Date.now()
     };
-    saveRoom(room);
+    try {
+      if (backendStatus === "online") await saveRemoteRoom(room, true);
+      else cacheRoom(room);
+    } catch (error) {
+      showToast(friendlyBackendError(error));
+      return;
+    }
     sessionStorage.setItem(ROOM_CODE_KEY, code);
     sessionStorage.setItem(PLAYER_ID_KEY, id);
     screen = "room";
+    subscribeToRoom(code);
     render();
   }
 
-  function joinRoom(code, name) {
-    const room = readRoom(code);
-    if (!room) return showToast("Комната с таким кодом не найдена в этом браузере.");
-    if (room.status !== "lobby") return showToast("Игра уже началась — присоединиться нельзя.");
-    if (room.players.length >= 10) return showToast("В комнате уже максимум — 10 игроков.");
-    if (room.players.some((player) => player.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"))) {
-      return showToast("Такое имя уже занято в этой комнате.");
+  async function joinRoom(code, name) {
+    if (backendStatus === "connecting") return showToast("Подожди, подключаемся к Supabase.");
+    if (backendStatus === "error") return showToast("Supabase не подключён. Проверь настройки и перезагрузи страницу.");
+    let room;
+    let id;
+    if (backendStatus === "online") {
+      try {
+        const { data, error } = await supabaseClient.rpc("join_game_room", {
+          p_room_code: code,
+          p_player_name: name
+        });
+        if (error) throw error;
+        if (data && data.error) {
+          const errors = {
+            not_found: "Комната с таким кодом не найдена.",
+            already_started: "Игра уже началась — присоединиться нельзя.",
+            room_full: "В комнате уже максимум — 10 игроков.",
+            name_taken: "Такое имя уже занято в этой комнате.",
+            invalid_name: "Имя должно быть длиной от 1 до 24 символов.",
+            not_authenticated: "Не удалось подтвердить игрока. Перезагрузи страницу."
+          };
+          return showToast(errors[data.error] || "Не удалось войти в комнату.");
+        }
+        room = data && data.room;
+        if (!room) return showToast("Supabase не вернул данные комнаты.");
+        id = backendUserId;
+      } catch (error) {
+        return showToast(friendlyBackendError(error));
+      }
+    } else {
+      room = readRoom(code);
+      if (!room) return showToast("Комната с таким кодом не найдена в этом браузере.");
+      if (room.status !== "lobby") return showToast("Игра уже началась — присоединиться нельзя.");
+      if (room.players.length >= 10) return showToast("В комнате уже максимум — 10 игроков.");
+      if (room.players.some((player) => player.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"))) {
+        return showToast("Такое имя уже занято в этой комнате.");
+      }
+      id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+      room.players.push({ id, name });
+      cacheRoom(room);
     }
-    const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-    room.players.push({ id, name });
-    saveRoom(room);
+    cacheRoom(room);
     sessionStorage.setItem(ROOM_CODE_KEY, code);
     sessionStorage.setItem(PLAYER_ID_KEY, id);
     screen = "room";
+    subscribeToRoom(code);
     render();
   }
 
@@ -496,8 +710,21 @@
   });
 
   window.addEventListener("storage", (event) => {
-    if (event.key && event.key.startsWith(STORAGE_PREFIX)) render();
+    if (!event.key || !event.key.startsWith(STORAGE_PREFIX)) return;
+    const code = event.key.slice(STORAGE_PREFIX.length);
+    if (event.newValue) {
+      try {
+        roomCache.set(code, JSON.parse(event.newValue));
+      } catch (error) {
+        console.error("Не удалось обновить кеш комнаты:", error);
+      }
+    } else {
+      roomCache.delete(code);
+    }
+    render();
   });
 
+  updateConnectionLabel();
   render();
+  initializeBackend();
 })();
