@@ -1,774 +1,503 @@
-// --- НАСТРОЙКИ SUPABASE ---
-const SUPABASE_URL = 'https://jbkshkhvyzosfxkverwt.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_PmrkzDfPBZCQPCF_ADf3Bw_EUsuOnhy';
-const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+(() => {
+  "use strict";
 
-// --- ЗВУКОВОЙ ДВИЖОК ---
-class SoundEngine {
-    constructor() {
-        this.ctx = null;
-        this.droneOsc = null;
-        this.droneGain = null;
-        this.heartbeatInterval = null;
-        this.staticSource = null;
-        this.operatorAudio = null;
+  const STORAGE_PREFIX = "who-was-who-room-";
+  const ROOM_CODE_KEY = "who-was-who-current-room";
+  const PLAYER_ID_KEY = "who-was-who-current-player";
+  const app = document.querySelector("#app");
+  const toast = document.querySelector("#toast");
+  let screen = "home";
+  let toastTimer;
 
-        this.sirenAudio = new Audio('siren.mp3');
-        this.sirenAudio.loop = true;
-        this.sirenAudio.volume = 0.6;
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
 
-        this.laughAudio = new Audio('laugh.mp3');
-        this.laughAudio.volume = 0.85;
+  const roomKey = (code) => STORAGE_PREFIX + code;
+  const readRoom = (code) => {
+    try {
+      const saved = localStorage.getItem(roomKey(code));
+      return saved ? JSON.parse(saved) : null;
+    } catch (error) {
+      console.error("Не удалось прочитать комнату:", error);
+      return null;
     }
-
-    init() {
-        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+  };
+  const saveRoom = (room) => {
+    try {
+      localStorage.setItem(roomKey(room.code), JSON.stringify(room));
+    } catch (error) {
+      console.error("Не удалось сохранить комнату:", error);
+      showToast("Не получилось сохранить комнату в этом браузере.");
     }
-
-    startRadioStatic() {
-        this.init();
-        this.stopRadioStatic();
-        const bufferSize = this.ctx.sampleRate * 2;
-        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const output = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
-
-        this.staticSource = this.ctx.createBufferSource();
-        this.staticSource.buffer = noiseBuffer;
-        this.staticSource.loop = true;
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 1800;
-
-        const gain = this.ctx.createGain();
-        gain.gain.value = 0.018;
-
-        this.staticSource.connect(filter);
-        filter.connect(gain);
-        gain.connect(this.ctx.destination);
-        this.staticSource.start();
+  };
+  const updateRoom = (change) => {
+    const code = sessionStorage.getItem(ROOM_CODE_KEY);
+    const room = code && readRoom(code);
+    if (!room) {
+      showToast("Комната не найдена. Создайте новую.");
+      screen = "home";
+      render();
+      return null;
     }
+    change(room);
+    room.updatedAt = Date.now();
+    saveRoom(room);
+    render();
+    return room;
+  };
+  const currentPlayerId = () => sessionStorage.getItem(PLAYER_ID_KEY);
+  const playerById = (room, id) => room.players.find((player) => player.id === id);
+  const currentPlayer = (room) => playerById(room, currentPlayerId());
+  const isHost = (room) => room.hostId === currentPlayerId();
+  const makeRoomCode = () => {
+    const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code;
+    do {
+      code = Array.from({ length: 6 }, () => characters[Math.floor(Math.random() * characters.length)]).join("");
+    } while (readRoom(code));
+    return code;
+  };
 
-    stopRadioStatic() {
-        if (this.staticSource) {
-            try { this.staticSource.stop(); } catch (e) {}
-            this.staticSource = null;
-        }
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("visible"), 2800);
+  }
+
+  function playerRow(player, room) {
+    const badge = player.id === room.hostId
+      ? '<span class="player-badge host">ведущий</span>'
+      : player.id === currentPlayerId()
+        ? '<span class="player-badge">это вы</span>'
+        : "";
+    return `<div class="player-row">
+      <span class="player-person"><span class="avatar">${escapeHtml(player.name.slice(0, 1).toUpperCase())}</span>${escapeHtml(player.name)}</span>
+      ${badge}
+    </div>`;
+  }
+
+  function renderHome() {
+    const savedCode = sessionStorage.getItem(ROOM_CODE_KEY);
+    const room = savedCode && readRoom(savedCode);
+    app.innerHTML = `
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Игра для 3–10 друзей</p>
+          <h1>Кто я?<br><em>Узнай вместе.</em></h1>
+          <p class="hero-copy">Ты получишь загадочное слово — но не увидишь его. Задавай вопросы друзьям, собирай подсказки и первым догадайся, кто ты.</p>
+          <div class="button-row">
+            <button class="button button-primary" data-action="create">Создать комнату <span aria-hidden="true">↗</span></button>
+            <button class="button button-secondary" data-action="join">Войти по коду</button>
+          </div>
+          ${room ? `<p class="field-hint" style="margin-top:17px">У вас есть комната <strong>${escapeHtml(room.code)}</strong> · <button class="text-button" data-action="resume">Продолжить игру</button></p>` : ""}
+          <p class="field-hint" style="margin-top:17px">Локальный прототип: комнаты работают в этом браузере. Онлайн-игра появится после подключения Firebase.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-orbit"></div>
+          <div class="mystery-card">
+            <div class="card-top"><span class="card-label">ТВОЁ СЛОВО</span><span class="card-star">✳</span></div>
+            <div class="card-question">?</div>
+            <div class="card-lines"><span></span><span></span></div>
+          </div>
+          <div class="orbit-chip chip-one"><span class="chip-icon">🦊</span> Кто я?</div>
+          <div class="orbit-chip chip-two"><span class="chip-icon">💬</span> Задай вопрос</div>
+          <div class="orbit-chip chip-three"><span class="chip-icon">✨</span> Угадай!</div>
+        </div>
+      </section>`;
+  }
+
+  function renderCreate() {
+    app.innerHTML = `<section class="panel">
+      <div class="panel-heading">
+        <p class="eyebrow">Новая игра</p>
+        <h1>Собираем компанию</h1>
+        <p>Придумай имя, создай комнату и пригласи друзей. Начать можно, когда вас будет хотя бы трое.</p>
+      </div>
+      <form data-form="create">
+        <div class="field"><label for="create-name">Твоё имя</label><input id="create-name" name="name" maxlength="24" autocomplete="nickname" placeholder="Например, Саша" required></div>
+        <div class="notice"><strong>Пока играем локально.</strong> Друзья могут войти по коду в другой вкладке этого браузера. Подключение игры между устройствами появится с Firebase.</div>
+        <div class="panel-actions"><button class="button button-primary" type="submit">Создать комнату <span aria-hidden="true">↗</span></button><button class="text-button" type="button" data-action="home">Назад</button></div>
+      </form>
+    </section>`;
+    document.querySelector("#create-name").focus();
+  }
+
+  function renderJoin() {
+    app.innerHTML = `<section class="panel">
+      <div class="panel-heading">
+        <p class="eyebrow">Уже есть комната?</p>
+        <h1>Заходи в игру</h1>
+        <p>Введи код комнаты и имя, которое увидят друзья.</p>
+      </div>
+      <form data-form="join">
+        <div class="field"><label for="join-code">Код комнаты</label><input id="join-code" name="code" maxlength="6" autocomplete="off" placeholder="Например, A3K9QF" required></div>
+        <div class="field"><label for="join-name">Твоё имя</label><input id="join-name" name="name" maxlength="24" autocomplete="nickname" placeholder="Например, Саша" required></div>
+        <div class="notice">Код работает в этом браузере, пока Firebase не подключён. Чтобы добавить друзей к локальной игре, откройте ещё вкладки и войдите в ту же комнату.</div>
+        <div class="panel-actions"><button class="button button-primary" type="submit">Войти в комнату <span aria-hidden="true">↗</span></button><button class="text-button" type="button" data-action="home">Назад</button></div>
+      </form>
+    </section>`;
+    document.querySelector("#join-code").focus();
+  }
+
+  function renderLobby(room) {
+    const owner = isHost(room);
+    const enoughPlayers = room.players.length >= 3;
+    app.innerHTML = `<section class="panel panel-wide">
+      <div class="room-head">
+        <div class="panel-heading" style="margin:0">
+          <p class="eyebrow">Комната · лобби</p>
+          <h1>Все на месте?</h1>
+          <p>${owner ? "Поделись кодом с друзьями — пусть заходят в игру." : "Ты в комнате! Подожди, пока ведущий начнёт игру."}</p>
+        </div>
+        <div class="room-code">${escapeHtml(room.code)}<button type="button" data-action="copy-code" aria-label="Скопировать код">копировать</button></div>
+      </div>
+      <div class="notice">Локальный режим · открыть эту комнату можно в других вкладках этого же браузера.</div>
+      <div class="players-title"><span>Игроки</span><span>${room.players.length} / 10 · минимум 3</span></div>
+      <div class="player-list">${room.players.map((player) => playerRow(player, room)).join("")}</div>
+      <div class="panel-actions">
+        ${owner
+          ? `<button class="button button-primary" data-action="start-words" ${enoughPlayers ? "" : "disabled"}>Раздать слова <span aria-hidden="true">↗</span></button>`
+          : `<span class="field-hint">Ведущий начнёт, когда будете готовы.</span>`}
+        <button class="text-button" data-action="leave">Выйти</button>
+      </div>
+      ${!enoughPlayers ? '<p class="field-hint" style="margin:12px 0 0">Нужно ещё ' + (3 - room.players.length) + ' ' + (3 - room.players.length === 1 ? 'игрок' : 'игрока') + '. Открой другую вкладку и войди по коду.</p>' : ""}
+    </section>`;
+  }
+
+  function renderWords(room) {
+    const me = currentPlayer(room);
+    if (!me) return renderMissingPlayer();
+    const submitted = Boolean(room.words[me.id]);
+    const done = room.players.filter((player) => room.words[player.id]).length;
+    const owner = isHost(room);
+    app.innerHTML = `<section class="panel panel-wide">
+      <div class="step-line"><span class="active"></span><span class="active"></span><span></span></div>
+      <div class="panel-heading">
+        <p class="eyebrow">Шаг 1 · загадай слово</p>
+        <h1>${submitted ? "Слово принято!" : "Какое будет слово?"}</h1>
+        <p>${submitted ? "Оно попадёт другому игроку. Не говори его вслух и не подглядывай в устройство друга." : "Введи предмет, животное или известного человека. Твоё слово случайно достанется кому-то из друзей."}</p>
+      </div>
+      ${submitted
+        ? `<div class="word-card"><span class="word-card-icon">🔒</span><p><strong>Слово скрыто</strong>Твоё слово сохранено — ты не увидишь его в игре.</p></div>`
+        : `<form data-form="word">
+          <div class="field"><label for="secret-word">Твоё секретное слово</label><input id="secret-word" name="word" maxlength="40" autocomplete="off" placeholder="Например, жираф" required></div>
+          <button class="button button-primary" type="submit">Сохранить слово <span aria-hidden="true">↗</span></button>
+        </form>`}
+      <div class="players-title"><span>Слова готовы</span><span>${done} / ${room.players.length}</span></div>
+      <div class="player-list">${room.players.map((player) => `<div class="player-row"><span class="player-person"><span class="avatar">${escapeHtml(player.name.slice(0, 1).toUpperCase())}</span>${escapeHtml(player.name)}</span><span class="player-badge">${room.words[player.id] ? "готово ✓" : "думает…"}</span></div>`).join("")}</div>
+      ${owner && done === room.players.length
+        ? '<div class="panel-actions"><button class="button button-primary" data-action="deal-words">Перемешать и начать <span aria-hidden="true">↗</span></button></div>'
+        : owner && done < room.players.length
+          ? '<p class="field-hint" style="margin-top:16px">Начнём, когда каждый игрок введёт своё слово.</p>'
+          : ""}
+    </section>`;
+  }
+
+  function renderGame(room) {
+    const me = currentPlayer(room);
+    if (!me) return renderMissingPlayer();
+    if (room.status === "finished") return renderWinner(room);
+    const round = room.round;
+    const asker = playerById(room, round.askerId);
+    const respondent = playerById(room, round.respondentId);
+    if (!asker || !respondent) return renderMissingPlayer();
+    const isAsker = me.id === asker.id;
+    const isRespondent = me.id === respondent.id;
+    const asked = Boolean(round.question);
+    const answered = Boolean(round.answer);
+    const role = isAsker
+        ? `Ты угадываешь своё слово. Напиши вопрос для ${escapeHtml(respondent.name)}, затем прочитай ответ и попробуй угадать.`
+      : isRespondent
+          ? `${escapeHtml(asker.name)} угадывает своё слово. Ты видишь его слово — прочитай вопрос и напиши ответ.`
+          : `Ты видишь слово ${escapeHtml(asker.name)}. Вопрос и ответ раунда будут видны всем игрокам.`;
+    const targetWord = room.assignments[asker.id];
+    const targetWordCard = isRespondent
+        ? `<div class="word-card target-word"><span class="word-card-icon">🔎</span><p><strong>Слово ${escapeHtml(asker.name)}</strong>${escapeHtml(targetWord)}</p></div>`
+        : "";
+    const conversation = asked
+        ? `<div class="conversation" aria-live="polite">
+            <div class="chat-message chat-question"><span>Вопрос · ${escapeHtml(asker.name)}</span><p>${escapeHtml(round.question)}</p></div>
+            ${answered
+              ? `<div class="chat-message chat-answer"><span>Ответ · ${escapeHtml(respondent.name)}</span><p>${escapeHtml(round.answer)}</p></div>`
+              : `<p class="chat-waiting">Ждём ответ от ${escapeHtml(respondent.name)}…</p>`}
+          </div>`
+        : `<p class="field-hint">После отправки вопрос и ответ появятся здесь у обоих игроков.</p>`;
+    const questionForm = isAsker && !asked
+        ? `<form data-form="question"><div class="field"><label for="round-question">Твой вопрос</label><textarea id="round-question" name="question" maxlength="240" rows="3" placeholder="Например: я живое существо?" required></textarea></div><button class="button button-primary" type="submit">Отправить вопрос</button></form>`
+        : "";
+    const answerForm = isRespondent && asked && !answered
+        ? `<form data-form="answer"><div class="field"><label for="round-answer">Твой ответ</label><textarea id="round-answer" name="answer" maxlength="240" rows="3" placeholder="Напиши ответ или подсказку" required></textarea></div><button class="button button-primary" type="submit">Отправить ответ</button></form>`
+        : "";
+    const guessForm = isAsker && answered
+      ? `<form class="guess-form" data-form="guess"><div class="field"><label class="field-hint" for="guess-word">Какое слово ты угадываешь?</label><input id="guess-word" name="guess" maxlength="40" autocomplete="off" placeholder="Твоя догадка" required></div><button class="button button-primary" type="submit">Проверить</button></form>
+         <p class="guess-result">${round.lastGuess ? `«${escapeHtml(round.lastGuess)}» — пока не оно. Попробуй ещё!` : ""}</p>`
+        : "";
+    const visibleWords = room.players.filter((player) => player.id !== me.id).map((player) => `
+      <div class="player-row">
+        <span class="player-person"><span class="avatar">${escapeHtml(player.name.slice(0, 1).toUpperCase())}</span>${escapeHtml(player.name)}</span>
+        <span class="word-value">${escapeHtml(room.assignments[player.id])}</span>
+      </div>`).join("");
+    const logs = room.history.slice(-4).reverse().map((entry) => `<div class="log-item">Раунд ${entry.number}: ${escapeHtml(entry.askerName)} спросил · ${escapeHtml(entry.result)}</div>`).join("");
+    app.innerHTML = `<section class="panel panel-wide">
+      <div class="step-line"><span class="active"></span><span class="active"></span><span class="active"></span></div>
+      <div class="game-status"><span class="status-dot"></span> Раунд ${room.round.number} · слово каждого скрыто от него самого</div>
+      <div class="game-pair">
+        <div class="pair-person"><span class="avatar" style="margin:auto">${escapeHtml(asker.name.slice(0, 1).toUpperCase())}</span><strong>${escapeHtml(asker.name)}</strong><small>угадывает</small></div>
+        <span class="pair-arrow" aria-hidden="true">←</span>
+        <div class="pair-person"><span class="avatar" style="margin:auto">${escapeHtml(respondent.name.slice(0, 1).toUpperCase())}</span><strong>${escapeHtml(respondent.name)}</strong><small>отвечает</small></div>
+      </div>
+      <p class="role-copy">${role}</p>
+      ${targetWordCard}
+      ${conversation}
+      ${questionForm}
+      ${answerForm}
+      ${guessForm}
+      <details class="other-words" open><summary>Слова друзей (твоё скрыто)</summary>${visibleWords}</details>
+      ${logs ? `<div class="round-log"><h3>Предыдущие раунды</h3>${logs}</div>` : ""}
+      ${isHost(room) ? '<div class="panel-actions"><button class="text-button" data-action="next-round">Пропустить ход и выбрать новую пару ↗</button></div>' : ""}
+    </section>`;
+  }
+
+  function renderWinner(room) {
+    const winner = playerById(room, room.winnerId);
+    app.innerHTML = `<section class="panel">
+      <div class="panel-heading"><p class="eyebrow">Игра окончена</p></div>
+      <div class="winner"><div class="winner-icon">🎉</div><h2>${winner ? escapeHtml(winner.name) : "Победа!"} угадал!</h2><p>Это было слово «${escapeHtml(room.winningWord)}». Отличная игра!</p></div>
+      <div class="players-title"><span>Игроки</span><span>${room.players.length} участников</span></div>
+      <div class="player-list">${room.players.map((player) => playerRow(player, room)).join("")}</div>
+      ${isHost(room) ? '<div class="panel-actions"><button class="button button-primary" data-action="play-again">Сыграть ещё раз</button></div>' : '<p class="field-hint" style="margin-top:17px">Попроси ведущего начать новую игру.</p>'}
+    </section>`;
+  }
+
+  function renderMissingPlayer() {
+    app.innerHTML = `<section class="panel"><div class="panel-heading"><p class="eyebrow">Ой!</p><h1>Ты не в этой комнате</h1><p>Похоже, ссылка на игру устарела. Вернись на главную и создай новую комнату.</p></div><button class="button button-primary" data-action="leave">На главную</button></section>`;
+  }
+
+  function render() {
+    if (screen === "create") return renderCreate();
+    if (screen === "join") return renderJoin();
+    if (screen === "home") return renderHome();
+    const code = sessionStorage.getItem(ROOM_CODE_KEY);
+    const room = code && readRoom(code);
+    if (!room) {
+      screen = "home";
+      return renderHome();
     }
+    if (room.status === "lobby") return renderLobby(room);
+    if (room.status === "words") return renderWords(room);
+    return renderGame(room);
+  }
 
-    speakOperator(stepNumber) {
-        this.init();
-        this.stopSpeech();
-        const indicator = document.getElementById('voice-indicator');
-        this.operatorAudio = new Audio(`voice/${stepNumber}.mp3`);
-        this.operatorAudio.volume = 0.95;
+  function createRoom(name) {
+    const code = makeRoomCode();
+    const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    const room = {
+      code,
+      hostId: id,
+      players: [{ id, name }],
+      status: "lobby",
+      words: {},
+      assignments: {},
+      round: null,
+      history: [],
+      createdAt: Date.now()
+    };
+    saveRoom(room);
+    sessionStorage.setItem(ROOM_CODE_KEY, code);
+    sessionStorage.setItem(PLAYER_ID_KEY, id);
+    screen = "room";
+    render();
+  }
 
-        const source = this.ctx.createMediaElementSource(this.operatorAudio);
-        const phoneFilter = this.ctx.createBiquadFilter();
-        phoneFilter.type = 'bandpass';
-        phoneFilter.frequency.value = 1350;
-        phoneFilter.Q.value = 0.9;
-
-        source.connect(phoneFilter);
-        phoneFilter.connect(this.ctx.destination);
-
-        this.operatorAudio.onplay = () => {
-            if (indicator) indicator.classList.add('speaking');
-            this.startRadioStatic();
-        };
-        this.operatorAudio.onended = () => {
-            if (indicator) indicator.classList.remove('speaking');
-            this.stopRadioStatic();
-        };
-        this.operatorAudio.play().catch(() => this.stopRadioStatic());
+  function joinRoom(code, name) {
+    const room = readRoom(code);
+    if (!room) return showToast("Комната с таким кодом не найдена в этом браузере.");
+    if (room.status !== "lobby") return showToast("Игра уже началась — присоединиться нельзя.");
+    if (room.players.length >= 10) return showToast("В комнате уже максимум — 10 игроков.");
+    if (room.players.some((player) => player.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"))) {
+      return showToast("Такое имя уже занято в этой комнате.");
     }
+    const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    room.players.push({ id, name });
+    saveRoom(room);
+    sessionStorage.setItem(ROOM_CODE_KEY, code);
+    sessionStorage.setItem(PLAYER_ID_KEY, id);
+    screen = "room";
+    render();
+  }
 
-    stopSpeech() {
-        this.stopRadioStatic();
-        const indicator = document.getElementById('voice-indicator');
-        if (indicator) indicator.classList.remove('speaking');
-        if (this.operatorAudio) {
-            this.operatorAudio.pause();
-            this.operatorAudio.currentTime = 0;
-        }
+  function shuffle(items) {
+    const result = [...items];
+    for (let index = result.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [result[index], result[other]] = [result[other], result[index]];
     }
+    return result;
+  }
 
-    startAtmosphere() {
-        this.init();
-        this.stopAll();
-        this.droneOsc = this.ctx.createOscillator();
-        this.droneGain = this.ctx.createGain();
-        this.droneOsc.type = 'sawtooth';
-        this.droneOsc.frequency.setValueAtTime(45, this.ctx.currentTime);
+  function chooseRound(room, number) {
+    const players = shuffle(room.players);
+    return {
+      number,
+      askerId: players[0].id,
+      respondentId: players[1].id,
+      question: null,
+      answer: null,
+      lastGuess: ""
+    };
+  }
 
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(120, this.ctx.currentTime);
-
-        this.droneGain.gain.setValueAtTime(0.03, this.ctx.currentTime);
-        this.droneOsc.connect(filter);
-        filter.connect(this.droneGain);
-        this.droneGain.connect(this.ctx.destination);
-        this.droneOsc.start();
-        this.updateTension(0);
+  function dealWords(room) {
+    if (room.players.some((player) => !room.words[player.id])) {
+      showToast("Каждый игрок должен сначала ввести слово.");
+      return;
     }
-
-    updateTension(suspicion) {
-        if (!this.ctx || !this.droneGain) return;
-        const volume = 0.03 + (suspicion / 100) * 0.18;
-        this.droneGain.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.3);
-        clearInterval(this.heartbeatInterval);
-        if (suspicion > 15) {
-            const beatSpeed = Math.max(350, 1100 - suspicion * 7);
-            this.heartbeatInterval = setInterval(() => this.playHeartbeat(suspicion / 100), beatSpeed);
-        }
-    }
-
-    playHeartbeat(intensity) {
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(60, now);
-        osc.frequency.exponentialRampToValueAtTime(30, now + 0.15);
-        gain.gain.setValueAtTime(0.1 + intensity * 0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.16);
-    }
-
-    playTick() {
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(850, now);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.06);
-    }
-
-    playPoliceSiren() {
-        this.stopAll();
-        this.sirenAudio.currentTime = 0;
-        this.sirenAudio.play().catch(() => {});
-    }
-
-    playEvilLaugh() {
-        this.stopAll();
-        this.laughAudio.currentTime = 0;
-        this.laughAudio.play().catch(() => {});
-    }
-
-    stopAll() {
-        this.stopSpeech();
-        clearInterval(this.heartbeatInterval);
-        if (this.sirenAudio) { this.sirenAudio.pause(); this.sirenAudio.currentTime = 0; }
-        if (this.laughAudio) { this.laughAudio.pause(); this.laughAudio.currentTime = 0; }
-        if (this.droneOsc) { try { this.droneOsc.stop(); } catch (e) {} this.droneOsc = null; }
-    }
-}
-
-const sound = new SoundEngine();
-
-// --- СЦЕНАРИЙ ИГРЫ (ШАГИ 1 - 10) ---
-const steps = new Array(
-    {
-        operator: "«Служба спасения. Что у вас случилось?»",
-        action: "Похититель наклоняется ближе к телефону, слушая гудки и ответ.",
-        options: new Array(
-            { id: 0, text: "Здравствуйте! Я хочу заказать большую пиццу пепперони.", sus: 0, und: 5 },
-            { id: 1, text: "Помогите, меня похитили! Быстрее!", sus: 100, und: 10 },
-            { id: 2, text: "Алло, это доставка еды? Мне очень нужно поесть.", sus: 5, und: 5 }
-        )
-    },
-    {
-        operator: "«Мэм или Сэр, вы позвонили в службу спасения. Вы понимаете, куда набрали?»",
-        action: "Похититель хмурится, услышав вопросительный тон в трубке.",
-        options: new Array(
-            { id: 0, text: "Да, я всё прекрасно понимаю. Мне нужна доставка прямо сейчас.", sus: 5, und: 10 },
-            { id: 1, text: "Ой, простите, я ошибся номером!", sus: 40, und: -10 },
-            { id: 2, text: "Нет, я звоню в пиццерию, не перебивайте меня.", sus: 15, und: 0 }
-        )
-    },
-    {
-        operator: "«Я вас понял. Вы не можете говорить открыто? Вам угрожают?»",
-        action: "Похититель крутит нож в руке и смотрит вам прямо в глаза.",
-        options: new Array(
-            { id: 0, text: "Да, именно так. Сделайте всё максимально остро, как я люблю.", sus: 5, und: 10 },
-            { id: 1, text: "Да, он стоит прямо передо мной с ножом!", sus: 100, und: 20 },
-            { id: 2, text: "Просто примите заказ, я умираю с голоду.", sus: 0, und: 5 }
-        )
-    },
-    {
-        operator: "«Хорошо, я понял ситуацию. Вы ранены? Вам нужна скорая помощь?»",
-        action: "В комнате повисла мертвая тишина. Слышно только ваше дыхание.",
-        options: new Array(
-            { id: 0, text: "Нет, со здоровьем всё в порядке, просто добавьте побольше сыра.", sus: 0, und: 10 },
-            { id: 1, text: "У меня связаны руки, но крови нет.", sus: 100, und: 15 },
-            { id: 2, text: "Никаких врачей, только курьера и как можно быстрее.", sus: 10, und: 5 }
-        )
-    },
-    {
-        operator: "«Сколько человек находится рядом с вами? Назовите количество как число пицц.»",
-        action: "Похититель делает шаг к столу. Ему не нравится, что разговор затягивается.",
-        options: new Array(
-            { id: 0, text: "Мне нужна одна большая пицца. Только одна.", sus: 0, und: 10 },
-            { id: 1, text: "Он здесь один, но он очень большой.", sus: 85, und: 15 },
-            { id: 2, text: "Давайте три пиццы, чтобы наверняка.", sus: 20, und: -5 }
-        )
-    },
-    {
-        operator: "«Принято, один человек. У него есть огнестрельное или холодное оружие?»",
-        action: "Похититель резким движением перехватывает нож и прикладывает к спинке вашего стула.",
-        options: new Array(
-            { id: 0, text: "Только не режьте её слишком мелко, я не люблю острые ножи.", sus: 5, und: 10 },
-            { id: 1, text: "Обязательно положите в коробку пластиковый нож.", sus: 15, und: 5 },
-            { id: 2, text: "У него тесак, стрелять он не будет.", sus: 100, und: 10 }
-        )
-    },
-    {
-        operator: "«Понял, холодное оружие. Нам нужно установить ваше местоположение. Вы знаете адрес?»",
-        action: "Похититель смотрит на экран телефона, проверяя, не включили ли вы геолокацию.",
-        options: new Array(
-            { id: 0, text: "Да, конечно. Записывайте адрес доставки.", sus: 0, und: 5 },
-            { id: 1, text: "Я не знаю, куда он меня привез, тут темно!", sus: 100, und: 5 },
-            { id: 2, text: "Посмотрите по моему номеру телефона, я постоянный клиент.", sus: 25, und: 0 }
-        )
-    },
-    {
-        operator: "«Я слушаю. Назовите улицу и номер дома.»",
-        action: "Вы вспоминаете табличку на углу дома, которую мельком видели из окна машины.",
-        options: new Array(
-            { id: 0, text: "Улица Лесная, дом 42. Подъезд со двора.", sus: 5, und: 15, addr: true },
-            { id: 1, text: "Улица Лесная, дом 42. Приезжайте с мигалками!", sus: 100, und: 20, addr: true },
-            { id: 2, text: "Привезите к центральному парку, я выйду.", sus: 35, und: -15, addr: false }
-        )
-    },
-    {
-        operator: "«Принято. Какой этаж и номер квартиры? Скажите как время доставки.»",
-        action: "Похититель шипит: «Быстрее заказывай, хватит болтать!»",
-        options: new Array(
-            { id: 0, text: "Буду ждать ровно через 3 часа, 15 минут. То есть в 3:15.", sus: 10, und: 10 },
-            { id: 1, text: "Третий этаж, пятнадцатая квартира, поспешите!", sus: 75, und: 15 },
-            { id: 2, text: "Доставьте за 30 минут, иначе я не заплачу.", sus: 15, und: -5 }
-        )
-    },
-    {
-        operator: "«Третий этаж, пятнадцатая квартира. Зафиксировал. Наряды уже готовятся к выезду.»",
-        action: "Похититель подозрительно прищурился: «Почему так долго отвечают?»",
-        options: new Array(
-            { id: 0, text: "Отлично, спасибо, что так быстро оформили!", sus: 0, und: 5 },
-            { id: 1, text: "Слава богу, я буду ждать вас у двери!", sus: 65, und: 10 },
-            { id: 2, text: "Алло? Вы меня слышите? Связь пропадает.", sus: 15, und: 0 }
-        )
-    },
-
-        {
-        operator: "«Опишите внешность подозреваемого. Высокий? В маске? Скажите как ингредиенты.»",
-        action: "Похититель начинает нервно расхаживать по комнате.",
-        options: new Array(
-            { id: 0, text: "Главное — без грибов и оливок, пусть будет всё черное и закрытое.", sus: 10, und: 10 },
-            { id: 1, text: "Он высокий и в черной маске!", sus: 100, und: 15 },
-            { id: 2, text: "Обычная классическая пицца, ничего лишнего.", sus: 5, und: 0 }
-        )
-    },
-    {
-        operator: "«Понял, в черной маске. Какой у него голос или акцент? Скажите как соус.»",
-        action: "Похититель остановился прямо за вашей спиной.",
-        options: new Array(
-            { id: 0, text: "Соус не нужен, я люблю сухую и грубую корочку.", sus: 5, und: 10 },
-            { id: 1, text: "Добавьте двойной чесночный соус.", sus: 15, und: 0 },
-            { id: 2, text: "Он хрипит и говорит с акцентом.", sus: 100, und: 10 }
-        )
-    },
-    {
-        operator: "«Принято. Напитки будете заказывать? Если вам страшно — откажитесь.»",
-        action: "Лезвие ножа холодно касается вашей шеи. Похититель проверяет вашу реакцию.",
-        options: new Array(
-            { id: 0, text: "Нет, пить я совсем не хочу, спасибо.", sus: 0, und: 5 },
-            { id: 1, text: "Да, прихватите две бутылки колы.", sus: 20, und: -5 },
-            { id: 2, text: "Пожалуйста, уберите это от меня!", sus: 100, und: 5 }
-        )
-    },
-    {
-        operator: "«Оплата наличными или картой? Если дверь заперта изнутри — скажите 'картой'.»",
-        action: "Похититель смотрит на массивный замок входной двери.",
-        options: new Array(
-            { id: 0, text: "Оплата будет картой при получении.", sus: 0, und: 10 },
-            { id: 1, text: "Наличными, у меня тут целая пачка.", sus: 25, und: -5 },
-            { id: 2, text: "Дверь заперта на засов, выбивайте её!", sus: 100, und: 15 }
-        )
-    },
-    {
-        operator: "«Дверь заперта, передал группе штурма. В доме есть собаки или сигнализация?»",
-        action: "Похититель кладет руку на телефон, собираясь сбросить вызов.",
-        options: new Array(
-            { id: 0, text: "Нет, у нас тихо, звонок в дверь не работает, лучше стучите.", sus: 5, und: 10 },
-            { id: 1, text: "Собак нет, можете заходить тихо.", sus: 80, und: 10 },
-            { id: 2, text: "У меня аллергия на шерсть, надеюсь курьер без животных.", sus: 15, und: 5 }
-        )
-    },
-    {
-        operator: "«Понял, звонок не использовать. Машины уже в двух кварталах от вас.»",
-        action: "Похититель рычит: «Хватит, вешай трубку! Заказ сделан!»",
-        options: new Array(
-            { id: 0, text: "Да-да, уже заканчиваю! Просто уточняю детали.", sus: 10, und: 5 },
-            { id: 1, text: "Не кладите трубку, они уже едут!", sus: 100, und: 10 },
-            { id: 2, text: "Продиктуйте номер моего заказа для проверки.", sus: 5, und: 5 }
-        )
-    },
-    {
-        operator: "«Оставайтесь на линии, если можете. Как ваше имя, чтобы мы знали, кого спасать?»",
-        action: "Похититель тянет палец к красной кнопке сброса на экране.",
-        options: new Array(
-            { id: 0, text: "Заказ на имя Алекс. Запишите, пожалуйста.", sus: 0, und: 10 },
-            { id: 1, text: "Меня зовут Алекс, спасите меня!", sus: 100, und: 10 },
-            { id: 2, text: "Имена не важны, просто привезите еду.", sus: 20, und: -5 }
-        )
-    },
-    {
-        operator: "«Алекс, держитесь. Полиция подъезжает к дому без сирен. Вы слышите нас?»",
-        action: "За окном мелькнул слабый отблеск синего маячка. Похититель замер.",
-        options: new Array(
-            { id: 0, text: "Да, я всё отлично слышу. Жду курьера с нетерпением.", sus: 5, und: 10 },
-            { id: 1, text: "Что это там за окном мигает?!", sus: 70, und: 5 },
-            { id: 2, text: "Алло? Вы еще там?", sus: 15, und: 0 }
-        )
-    },
-    {
-        operator: "«Спецназ поднимается на третий этаж. Отвлеките его на пару секунд!»",
-        action: "Похититель резко оборачивается к окну, потом снова переводит взгляд на вас.",
-        options: new Array(
-            { id: 0, text: "Ой, чуть не забыл! Сдачу с пяти тысяч привезите, пожалуйста!", sus: 5, und: 10 },
-            { id: 1, text: "Эй, посмотри, кажется там кто-то идет!", sus: 65, und: 5 },
-            { id: 2, text: "Молча кивнуть и ждать.", sus: 25, und: 0 }
-        )
-    },
-    {
-        operator: "«Они у двери квартиры пятнадцать. Штурм через три... два... один...»",
-        action: "За входной дверью раздаются тяжелые шаги. Похититель в панике смотрит на телефон!",
-        options: new Array(
-            { id: 0, text: "Спасибо за заказ! Всего доброго!", sus: 0, und: 15 },
-            { id: 1, text: "Ложись на пол, это полиция!", sus: 90, und: 15 },
-            { id: 2, text: "Бросить телефон на пол и опрокинуть стул.", sus: 15, und: 10, escape: true }
-        )
-    }
-);
-
-// --- СЕТЕВОЙ ДВИЖОК «ДВОЙНАЯ СВЯЗЬ» (SUPABASE) ---
-let isMultiplayer = false;
-let isHost = false;
-let roomCode = null;
-let roomChannel = null;
-let pingInterval = null;
-
-let myChoice = null;
-let partnerChoice = null;
-
-function saveSession() {
-    if (isMultiplayer && roomCode) {
-        sessionStorage.setItem('thecall_double_session', JSON.stringify({
-            roomCode, isHost, currentStep, suspicion, understanding, addressGiven, escapeAttempted
-        }));
-    }
-}
-
-function clearSession() {
-    sessionStorage.removeItem('thecall_double_session');
-    clearInterval(pingInterval);
-    if (roomChannel && supabaseClient) {
-        supabaseClient.removeChannel(roomChannel);
-        roomChannel = null;
-    }
-}
-
-function connectToRoom(code, hostFlag, isReconnect = false) {
-    if (!supabaseClient) {
-        alert("Вставь ключи SUPABASE_URL и SUPABASE_KEY в начало script.js!");
-        return;
-    }
-    isMultiplayer = true;
-    roomCode = code;
-    isHost = hostFlag;
-    saveSession();
-
-    roomChannel = supabaseClient.channel(`double-call-${code}`, {
-        config: { broadcast: { self: false } }
+    const owners = shuffle(room.players);
+    const recipients = [...owners.slice(1), owners[0]];
+    const assignments = {};
+    recipients.forEach((recipient, index) => {
+      assignments[recipient.id] = room.words[owners[index].id];
     });
+    room.assignments = assignments;
+    room.status = "playing";
+    room.round = chooseRound(room, 1);
+    room.history = [];
+  }
 
-    roomChannel
-        .on('broadcast', { event: 'ping' }, () => {
-            if (document.getElementById('lobby-screen').classList.contains('active')) {
-                roomChannel.send({ type: 'broadcast', event: 'start_match', payload: {} });
-                beginMatch();
-            }
-        })
-        .on('broadcast', { event: 'start_match' }, () => {
-            if (document.getElementById('lobby-screen').classList.contains('active') || document.getElementById('intro-screen').classList.contains('active')) {
-                beginMatch();
-            }
-        })
-        .on('broadcast', { event: 'player_voted' }, ({ payload }) => {
-            if (payload.step === currentStep) {
-                partnerChoice = payload.choice;
-                evaluateDoubleChoice();
-            }
-        })
-        .on('broadcast', { event: 'round_result' }, ({ payload }) => {
-            currentStep = payload.currentStep;
-            suspicion = payload.suspicion;
-            understanding = payload.understanding;
-            addressGiven = payload.addressGiven;
-            escapeAttempted = payload.escapeAttempted;
-            saveSession();
-            showFeedbackAndNext(payload.matched);
-        })
-        .subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-                if (isReconnect) {
-                    beginMatch();
-                } else if (isHost) {
-                    showScreen('lobby-screen');
-                    document.getElementById('display-room-code').textContent = code;
-                    pingInterval = setInterval(() => {
-                        roomChannel.send({ type: 'broadcast', event: 'ping', payload: {} });
-                    }, 3000);
-                } else {
-                    roomChannel.send({ type: 'broadcast', event: 'ping', payload: {} });
-                    beginMatch();
-                }
-            }
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === "home") {
+      screen = "home";
+      sessionStorage.removeItem(ROOM_CODE_KEY);
+      sessionStorage.removeItem(PLAYER_ID_KEY);
+      render();
+    } else if (action === "create") {
+      screen = "create";
+      render();
+    } else if (action === "join") {
+      screen = "join";
+      render();
+    } else if (action === "resume") {
+      screen = "room";
+      render();
+    } else if (action === "leave") {
+      sessionStorage.removeItem(ROOM_CODE_KEY);
+      sessionStorage.removeItem(PLAYER_ID_KEY);
+      screen = "home";
+      render();
+    } else if (action === "copy-code") {
+      const code = sessionStorage.getItem(ROOM_CODE_KEY);
+      if (navigator.clipboard && code) navigator.clipboard.writeText(code).then(() => showToast("Код скопирован!")).catch(() => showToast(`Код комнаты: ${code}`));
+      else if (code) showToast(`Код комнаты: ${code}`);
+    } else if (action === "start-words") {
+      updateRoom((room) => {
+        if (room.hostId !== currentPlayerId()) return showToast("Только ведущий может начать игру.");
+        if (room.players.length < 3) return showToast("Для игры нужно хотя бы 3 игрока.");
+        room.status = "words";
+        room.words = {};
+      });
+    } else if (action === "deal-words") {
+      updateRoom((room) => {
+        if (room.hostId !== currentPlayerId()) return showToast("Только ведущий может раздать слова.");
+        if (room.status !== "words") return showToast("Сбор слов ещё не завершён.");
+        dealWords(room);
+      });
+    } else if (action === "next-round") {
+      updateRoom((room) => {
+        if (room.hostId !== currentPlayerId()) return showToast("Только ведущий может пропустить ход.");
+        const asker = playerById(room, room.round.askerId);
+        room.history.push({
+          number: room.round.number,
+          askerName: asker.name,
+          result: "ход пропущен"
         });
-}
-
-function evaluateDoubleChoice() {
-    const statusEl = document.getElementById('sync-status');
-
-    if (myChoice && !partnerChoice) {
-        statusEl.style.color = '#0096c7';
-        statusEl.textContent = "Ваш ответ принят. Ожидаем выбор напарника...";
-        return;
+        room.round = chooseRound(room, room.round.number + 1);
+      });
+    } else if (action === "play-again") {
+      updateRoom((room) => {
+        if (room.hostId !== currentPlayerId()) return;
+        room.status = "words";
+        room.words = {};
+        room.assignments = {};
+        room.round = null;
+        room.history = [];
+        room.winnerId = null;
+        room.winningWord = null;
+      });
     }
+  });
 
-    if (!myChoice && partnerChoice) {
-        statusEl.style.color = '#f4a261';
-        statusEl.textContent = "Напарник уже ответил! Поторопитесь с выбором!";
-        return;
-    }
-
-    if (myChoice && partnerChoice && isHost) {
-        clearInterval(stepTimer);
-        const isMatched = (myChoice.id !== -1) && (myChoice.id === partnerChoice.id);
-
-        if (isMatched) {
-            if (myChoice.addr) addressGiven = true;
-            if (myChoice.escape) escapeAttempted = true;
-            suspicion += myChoice.sus;
-            understanding += myChoice.und;
-        } else {
-            suspicion += 25;
+  document.addEventListener("submit", (event) => {
+    const form = event.target.closest("form[data-form]");
+    if (!form) return;
+    event.preventDefault();
+    const data = new FormData(form);
+    if (form.dataset.form === "create") {
+      const name = String(data.get("name") || "").trim();
+      if (!name) return showToast("Введи имя.");
+      createRoom(name);
+    } else if (form.dataset.form === "join") {
+      const code = String(data.get("code") || "").trim().toUpperCase();
+      const name = String(data.get("name") || "").trim();
+      if (!/^[A-Z0-9]{6}$/.test(code)) return showToast("Код должен состоять из 6 символов.");
+      if (!name) return showToast("Введи имя.");
+      joinRoom(code, name);
+    } else if (form.dataset.form === "word") {
+      const word = String(data.get("word") || "").trim();
+      if (!word) return showToast("Введи слово.");
+      updateRoom((room) => {
+        if (room.status !== "words") return showToast("Сбор слов уже завершён.");
+        room.words[currentPlayerId()] = word;
+      });
+    } else if (form.dataset.form === "question") {
+      const question = String(data.get("question") || "").trim();
+      if (!question) return showToast("Напиши вопрос.");
+      updateRoom((room) => {
+        if (room.round.askerId !== currentPlayerId()) return showToast("Вопрос может отправить только угадывающий.");
+        if (room.round.question) return showToast("Вопрос уже отправлен.");
+        room.round.question = question;
+      });
+    } else if (form.dataset.form === "answer") {
+      const answer = String(data.get("answer") || "").trim();
+      if (!answer) return showToast("Напиши ответ.");
+      updateRoom((room) => {
+        if (room.round.respondentId !== currentPlayerId()) return showToast("Ответить может только выбранный игрок.");
+        if (!room.round.question) return showToast("Сначала дождись вопроса.");
+        if (room.round.answer) return showToast("Ответ уже отправлен.");
+        room.round.answer = answer;
+      });
+    } else if (form.dataset.form === "guess") {
+      const guess = String(data.get("guess") || "").trim();
+      if (!guess) return showToast("Введи свою догадку.");
+      updateRoom((room) => {
+        if (room.round.askerId !== currentPlayerId()) return showToast("Угадывать может только выбранный игрок.");
+        if (!room.round.answer) return showToast("Сначала дождись ответа.");
+        const correct = guess.localeCompare(room.assignments[currentPlayerId()], undefined, { sensitivity: "accent" }) === 0;
+        if (correct) {
+          room.status = "finished";
+          room.winnerId = currentPlayerId();
+          room.winningWord = room.assignments[currentPlayerId()];
+          return;
         }
-
-        currentStep++;
-        saveSession();
-
-        roomChannel.send({
-            type: 'broadcast',
-            event: 'round_result',
-            payload: {
-                matched: isMatched,
-                currentStep,
-                suspicion,
-                understanding,
-                addressGiven,
-                escapeAttempted
-            }
+        room.round.lastGuess = guess;
+        const asker = playerById(room, room.round.askerId);
+        room.history.push({
+          number: room.round.number,
+          askerName: asker.name,
+          result: `вопрос «${room.round.question}» · ответ «${room.round.answer}» · догадка «${guess}»`
         });
-
-        showFeedbackAndNext(isMatched);
+        room.round = chooseRound(room, room.round.number + 1);
+      });
     }
-}
+  });
 
-function showFeedbackAndNext(isMatched) {
-    clearInterval(stepTimer);
-    const statusEl = document.getElementById('sync-status');
-    const dialogueBox = document.getElementById('dialogue-box');
+  window.addEventListener("storage", (event) => {
+    if (event.key && event.key.startsWith(STORAGE_PREFIX)) render();
+  });
 
-    if (isMatched) {
-        statusEl.style.color = '#2a9d8f';
-        statusEl.textContent = "✓ ВЫБОР СОВПАЛ! Вы с напарником сказали одно и то же.";
-        dialogueBox.style.borderLeftColor = '#2a9d8f';
-    } else {
-        statusEl.style.color = '#d90429';
-        statusEl.textContent = "✕ ОТВЕТЫ РАЗОШЛИСЬ! Подозрение похитителя +25%!";
-        dialogueBox.style.borderLeftColor = '#d90429';
-    }
-
-    updateUI();
-
-    setTimeout(() => {
-        dialogueBox.style.borderLeftColor = '#0077b6';
-        renderStep();
-    }, 1400);
-}
-
-// --- СОСТОЯНИЕ И УПРАВЛЕНИЕ ИГРОЙ ---
-let currentStep = 0;
-let suspicion = 0;
-let understanding = 0;
-let addressGiven = false;
-let escapeAttempted = false;
-let stepTimer = null;
-let timeLeft = 20;
-
-const suspicionBar = document.getElementById('suspicion-bar');
-const suspicionVal = document.getElementById('suspicion-val');
-const understandingBar = document.getElementById('understanding-bar');
-const understandingVal = document.getElementById('understanding-val');
-const dangerOverlay = document.getElementById('danger-overlay');
-const policeLights = document.getElementById('police-lights');
-const silhouette = document.getElementById('kidnapper-silhouette');
-const stepCounter = document.getElementById('step-counter');
-const timerVal = document.getElementById('timer-val');
-const timerBox = document.querySelector('.timer-box');
-const kidnapperAction = document.getElementById('kidnapper-action');
-const operatorText = document.getElementById('operator-text');
-const choicesContainer = document.getElementById('choices-container');
-const roleBanner = document.getElementById('role-banner');
-const syncStatus = document.getElementById('sync-status');
-
-function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-}
-
-document.getElementById('solo-btn').addEventListener('click', () => {
-    isMultiplayer = false;
-    isHost = true;
-    resetVars();
-    beginMatch();
-});
-
-document.getElementById('create-room-btn').addEventListener('click', () => {
-    resetVars();
-    const code = Math.floor(1000 + Math.random() * 9000).toString();
-    connectToRoom(code, true, false);
-});
-
-document.getElementById('join-room-btn').addEventListener('click', () => {
-    const code = document.getElementById('room-code-input').value.trim();
-    if (code.length !== 4) { alert("Введите 4-значный код комнаты!"); return; }
-    resetVars();
-    connectToRoom(code, false, false);
-});
-
-document.getElementById('cancel-lobby-btn').addEventListener('click', () => {
-    clearSession();
-    showScreen('intro-screen');
-});
-
-document.getElementById('restart-btn').addEventListener('click', () => {
-    clearSession();
-    policeLights.classList.remove('active');
-    showScreen('intro-screen');
-});
-
-function resetVars() {
-    currentStep = 0; suspicion = 0; understanding = 0;
-    addressGiven = false; escapeAttempted = false;
-    myChoice = null; partnerChoice = null;
-}
-
-function beginMatch() {
-    clearInterval(pingInterval);
-    policeLights.classList.remove('active');
-    showScreen('game-screen');
-
-    if (isMultiplayer) {
-        roleBanner.textContent = `РЕЖИМ: ДВОЙНАЯ СВЯЗЬ (КОМНАТА ${roomCode}) — ВЫБЕРИТЕ ОДИН ОТВЕТ`;
-    } else {
-        roleBanner.textContent = "РЕЖИМ: ОДИНОЧНАЯ ИГРА (1 ИГРОК)";
-    }
-
-    sound.startAtmosphere();
-    updateUI();
-    renderStep();
-}
-
-function updateUI() {
-    suspicion = Math.max(0, Math.min(100, suspicion));
-    understanding = Math.max(0, Math.min(100, understanding));
-
-    suspicionBar.style.width = suspicion + '%';
-    suspicionVal.textContent = suspicion + '%';
-    understandingBar.style.width = understanding + '%';
-    understandingVal.textContent = understanding + '%';
-
-    dangerOverlay.style.opacity = (suspicion / 100) * 0.9;
-    sound.updateTension(suspicion);
-
-    const scale = 0.85 + (suspicion / 100) * 0.35;
-    silhouette.style.transform = `scale(${scale})`;
-    silhouette.style.opacity = 0.12 + (suspicion / 100) * 0.65;
-
-    if (suspicion >= 70) document.getElementById('game-screen').classList.add('shake-screen');
-    else document.getElementById('game-screen').classList.remove('shake-screen');
-}
-
-function shuffleArray(array) {
-    const arr = array.slice();
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const temp = arr.at(i);
-        arr.splice(i, 1, arr.at(j));
-        arr.splice(j, 1, temp);
-    }
-    return arr;
-}
-
-function startStepTimer() {
-    clearInterval(stepTimer);
-    timeLeft = 20;
-    timerVal.textContent = timeLeft;
-    timerBox.classList.remove('urgent');
-
-    stepTimer = setInterval(() => {
-        timeLeft--;
-        timerVal.textContent = timeLeft;
-        if (timeLeft <= 5 && timeLeft > 0) {
-            timerBox.classList.add('urgent');
-            sound.playTick();
-        }
-        if (timeLeft <= 0) {
-            clearInterval(stepTimer);
-            if (!myChoice) {
-                handleChoice({ id: -1, text: "(Молчание)", sus: 25, und: -5 });
-            }
-        }
-    }, 1000);
-}
-
-function renderStep() {
-    clearInterval(stepTimer);
-    myChoice = null;
-    partnerChoice = null;
-    syncStatus.textContent = "";
-
-    if (suspicion >= 100) { triggerEnding('death'); return; }
-    if (understanding >= 100) { triggerEnding(addressGiven ? 'saved' : 'wrong_address'); return; }
-    if (currentStep >= steps.length) {
-        if (escapeAttempted && suspicion < 100) triggerEnding('escape');
-        else if (understanding >= 75 && addressGiven) triggerEnding('saved');
-        else if (understanding >= 75 && !addressGiven) triggerEnding('wrong_address');
-        else triggerEnding('death');
-        return;
-    }
-
-    const stepData = steps.at(currentStep);
-    stepCounter.textContent = currentStep + 1;
-    kidnapperAction.textContent = stepData.action;
-    operatorText.textContent = stepData.operator;
-
-    sound.speakOperator(currentStep + 1);
-
-    choicesContainer.innerHTML = '';
-    shuffleArray(stepData.options).forEach(option => {
-        const btn = document.createElement('button');
-        btn.className = 'choice-btn';
-        btn.textContent = option.text;
-        btn.addEventListener('click', () => handleChoice(option, btn));
-        choicesContainer.appendChild(btn);
-    });
-
-    startStepTimer();
-}
-
-function handleChoice(option, clickedBtn = null) {
-    if (myChoice) return;
-    myChoice = option;
-
-    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
-    if (clickedBtn) clickedBtn.classList.add('selected');
-
-    if (!isMultiplayer) {
-        clearInterval(stepTimer);
-        if (option.addr) addressGiven = true;
-        if (option.escape) escapeAttempted = true;
-        suspicion += option.sus;
-        understanding += option.und;
-        currentStep++;
-        updateUI();
-        renderStep();
-    } else {
-        roomChannel.send({
-            type: 'broadcast',
-            event: 'player_voted',
-            payload: { step: currentStep, choice: option }
-        });
-        evaluateDoubleChoice();
-    }
-}
-
-function triggerEnding(type) {
-    clearInterval(stepTimer);
-    clearSession();
-    sound.stopAll();
-    document.getElementById('game-screen').classList.remove('active', 'shake-screen');
-    showScreen('end-screen');
-
-    const endBadge = document.getElementById('end-badge');
-    const endTitle = document.getElementById('end-title');
-    const endDesc = document.getElementById('end-desc');
-
-    if (type === 'saved') {
-        sound.playPoliceSiren();
-        policeLights.classList.add('active');
-        endBadge.textContent = "КОНЦОВКА 1 ИЗ 4 — ИДЕАЛЬНОЕ СПАСЕНИЕ";
-        endTitle.textContent = "СПАСЕНЫ";
-        endTitle.style.color = "#0077b6";
-        endDesc.textContent = "Вы действовали идеально слаженно. Спецназ выбил дверь квартиры 15 на улице Лесной, 42. Похититель задержан.";
-    } else if (type === 'wrong_address') {
-        sound.playPoliceSiren();
-        endBadge.textContent = "КОНЦОВКА 2 ИЗ 4 — ПРОМЕЖУТОЧНЫЙ ФИНАЛ";
-        endTitle.textContent = "ПОТЕРЯННОЕ ВРЕМЯ";
-        endTitle.style.color = "#f4a261";
-        endDesc.textContent = "Служба спасения поняла сигнал тревоги, но из-за неверного адреса наряды уехали в другой район.";
-    } else if (type === 'escape') {
-        sound.playPoliceSiren();
-        policeLights.classList.add('active');
-        endBadge.textContent = "КОНЦОВКА 3 ИЗ 4 — ПРОМЕЖУТОЧНЫЙ ФИНАЛ";
-        endTitle.textContent = "РИСКОВАННЫЙ ПОБЕГ";
-        endTitle.style.color = "#2a9d8f";
-        endDesc.textContent = "В момент суматохи у двери вы опрокинули стул и вырвались навстречу бойцам спецназа.";
-    } else {
-        sound.playEvilLaugh();
-        dangerOverlay.style.opacity = 0.95;
-        endBadge.textContent = "КОНЦОВКА 4 ИЗ 4 — ПРОВАЛ";
-        endTitle.textContent = "ПОГИБЛИ";
-        endTitle.style.color = "#d90429";
-        endDesc.textContent = "Ваши слова разошлись, похититель раскусил обман и оборвал звонок. Игра окончена.";
-    }
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-    const saved = sessionStorage.getItem('thecall_double_session');
-    if (saved) {
-        const data = JSON.parse(saved);
-        currentStep = data.currentStep || 0;
-        suspicion = data.suspicion || 0;
-        understanding = data.understanding || 0;
-        addressGiven = data.addressGiven || false;
-        escapeAttempted = data.escapeAttempted || false;
-        connectToRoom(data.roomCode, data.isHost, true);
-    }
-});
+  render();
+})();
